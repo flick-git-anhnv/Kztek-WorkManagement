@@ -28,7 +28,7 @@ type UserData = {
   teamId: string | null;
 };
 
-export default function WelcomePage() {
+export function WelcomeView() {
   const router = useRouter();
   const [open, setOpen] = useState(true);
   const [name, setName] = useState("");
