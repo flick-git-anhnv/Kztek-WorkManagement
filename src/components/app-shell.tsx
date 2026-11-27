@@ -203,10 +203,12 @@ export function AppShell({
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- đồng bộ state từ props/localStorage sau mount
     setMounted(true);
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- đồng bộ state từ props/localStorage sau mount
     setCurrentProjectStatus(project.status || "PLANNING");
     if (project?.id && typeof document !== "undefined") {
       document.cookie = `flowboard_active_project=${project.id}; path=/; max-age=2592000; SameSite=Lax`;
@@ -268,6 +270,7 @@ export function AppShell({
       if (saved) {
         const val = parseInt(saved, 10);
         if (!isNaN(val) && val >= 220 && val <= 460) {
+          // eslint-disable-next-line react-hooks/set-state-in-effect -- đồng bộ state từ props/localStorage sau mount
           setSidebarWidth(val);
         }
       }

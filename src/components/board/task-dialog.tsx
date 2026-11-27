@@ -963,7 +963,7 @@ export function TaskDialog({
                     );
                   })}
                   {labels.length === 0 && (
-                    <span className="text-[11px] text-muted italic">Dự án chưa có nhãn nào. Bấm "Quản lý" để thêm.</span>
+                    <span className="text-[11px] text-muted italic">Dự án chưa có nhãn nào. Bấm &quot;Quản lý&quot; để thêm.</span>
                   )}
                 </div>
               </div>
