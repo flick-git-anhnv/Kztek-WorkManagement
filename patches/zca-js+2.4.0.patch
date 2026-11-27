@@ -1,0 +1,460 @@
+diff --git a/node_modules/zca-js/dist/apis/loginQR.js b/node_modules/zca-js/dist/apis/loginQR.js
+index 7405811..c87340e 100644
+--- a/node_modules/zca-js/dist/apis/loginQR.js
++++ b/node_modules/zca-js/dist/apis/loginQR.js
+@@ -39,7 +39,7 @@ async function loadLoginPage(ctx) {
+ }
+ async function getLoginInfo(ctx, version) {
+     const form = new URLSearchParams();
+-    form.append("continue", "https://zalo.me/pc");
++    form.append("continue", "https://chat.zalo.me/");
+     form.append("v", version);
+     return await request(ctx, "https://id.zalo.me/account/logininfo", {
+         headers: {
+@@ -53,33 +53,7 @@ async function getLoginInfo(ctx, version) {
+             "sec-fetch-dest": "empty",
+             "sec-fetch-mode": "cors",
+             "sec-fetch-site": "same-origin",
+-            Referer: "https://id.zalo.me/account?continue=https%3A%2F%2Fzalo.me%2Fpc",
+-            "Referrer-Policy": "strict-origin-when-cross-origin",
+-        },
+-        body: form,
+-        method: "POST",
+-    })
+-        .then((res) => res.json())
+-        .catch(logger(ctx).error);
+-}
+-async function verifyClient(ctx, version) {
+-    const form = new URLSearchParams();
+-    form.append("type", "device");
+-    form.append("continue", "https://zalo.me/pc");
+-    form.append("v", version);
+-    return await request(ctx, "https://id.zalo.me/account/verify-client", {
+-        headers: {
+-            accept: "*/*",
+-            "accept-language": "vi-VN,vi;q=0.9,fr-FR;q=0.8,fr;q=0.7,en-US;q=0.6,en;q=0.5",
+-            "content-type": "application/x-www-form-urlencoded",
+-            priority: "u=1, i",
+-            "sec-ch-ua": '"Chromium";v="130", "Google Chrome";v="130", "Not?A_Brand";v="99"',
+-            "sec-ch-ua-mobile": "?0",
+-            "sec-ch-ua-platform": '"Windows"',
+-            "sec-fetch-dest": "empty",
+-            "sec-fetch-mode": "cors",
+-            "sec-fetch-site": "same-origin",
+-            Referer: "https://id.zalo.me/account?continue=https%3A%2F%2Fzalo.me%2Fpc",
++            Referer: "https://id.zalo.me/account?continue=https%3A%2F%2Fchat.zalo.me%2F",
+             "Referrer-Policy": "strict-origin-when-cross-origin",
+         },
+         body: form,
+@@ -90,7 +64,9 @@ async function verifyClient(ctx, version) {
+ }
+ async function generate(ctx, version) {
+     const form = new URLSearchParams();
+-    form.append("continue", "https://zalo.me/pc");
++    // 1 = client builds the QR itself (web's trusted device flow), 0 = use the server's QR image
++    form.append("cliGenQR", "0");
++    form.append("continue", "https://chat.zalo.me/");
+     form.append("v", version);
+     return await request(ctx, "https://id.zalo.me/account/authen/qr/generate", {
+         headers: {
+@@ -104,7 +80,7 @@ async function generate(ctx, version) {
+             "sec-fetch-dest": "empty",
+             "sec-fetch-mode": "cors",
+             "sec-fetch-site": "same-origin",
+-            Referer: "https://id.zalo.me/account?continue=https%3A%2F%2Fzalo.me%2Fpc",
++            Referer: "https://id.zalo.me/account?continue=https%3A%2F%2Fchat.zalo.me%2F",
+             "Referrer-Policy": "strict-origin-when-cross-origin",
+         },
+         body: form,
+@@ -140,7 +116,7 @@ async function waitingScan(ctx, version, code, signal) {
+         method: "POST",
+         signal,
+     })
+-        .then((res) => res.json())
++        .then((res) => (res.status == 502 || res.status == 504 ? { error_code: 8 } : res.json()))
+         .then((data) => {
+         if (data.error_code == 8) {
+             return waitingScan(ctx, version, code, signal);
+@@ -155,8 +131,6 @@ async function waitingScan(ctx, version, code, signal) {
+ async function waitingConfirm(ctx, version, code, signal) {
+     const form = new URLSearchParams();
+     form.append("code", code);
+-    form.append("gToken", "");
+-    form.append("gAction", "CONFIRM_QR");
+     form.append("continue", "https://chat.zalo.me/");
+     form.append("v", version);
+     logger(ctx).info("Please confirm on your phone");
+@@ -179,7 +153,7 @@ async function waitingConfirm(ctx, version, code, signal) {
+         method: "POST",
+         signal,
+     })
+-        .then((res) => res.json())
++        .then((res) => (res.status == 502 || res.status == 504 ? { error_code: 8 } : res.json()))
+         .then((data) => {
+         if (data.error_code == 8) {
+             return waitingConfirm(ctx, version, code, signal);
+@@ -191,8 +165,8 @@ async function waitingConfirm(ctx, version, code, signal) {
+             logger(ctx).error(e);
+     });
+ }
+-async function checkSession(ctx) {
+-    return await request(ctx, "https://id.zalo.me/account/checksession?continue=https%3A%2F%2Fchat.zalo.me%2Findex.html", {
++async function checkSession(ctx, url) {
++    return await request(ctx, url !== null && url !== void 0 ? url : "https://id.zalo.me/account/checksession?continue=https%3A%2F%2Fchat.zalo.me%2Findex.html", {
+         headers: {
+             accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+             "accept-language": "vi-VN,vi;q=0.9,fr-FR;q=0.8,fr;q=0.7,en-US;q=0.6,en;q=0.5",
+@@ -235,7 +209,7 @@ export async function loginQR(ctx, options, callback) {
+     ctx.cookie = new CookieJar();
+     ctx.userAgent = options.userAgent;
+     return new Promise(async (resolve, reject) => {
+-        var _a;
++        var _a, _b;
+         const controller = new AbortController();
+         let qrTimeout = null;
+         function cleanUp() {
+@@ -261,33 +235,12 @@ export async function loginQR(ctx, options, callback) {
+                 throw new ZaloApiError("Cannot get API login version");
+             logger(ctx).info("Got login version:", loginVersion);
+             await getLoginInfo(ctx, loginVersion);
+-            await verifyClient(ctx, loginVersion);
+             const qrGenResult = await generate(ctx, loginVersion);
+             if (!qrGenResult || !qrGenResult.data)
+                 throw new ZaloApiError(`Unable to generate QRCode\nResponse: ${JSON.stringify(qrGenResult, null, 2)}`);
+-            const qrData = qrGenResult.data;
+-            if (callback) {
+-                callback({
+-                    type: LoginQRCallbackEventType.QRCodeGenerated,
+-                    data: Object.assign(Object.assign({}, qrGenResult.data), { image: qrGenResult.data.image.replace(/^data:image\/png;base64,/, "") }),
+-                    actions: {
+-                        async saveToFile(qrPath) {
+-                            var _a;
+-                            if (qrPath === void 0) { qrPath = (_a = options.qrPath) !== null && _a !== void 0 ? _a : "qr.png"; }
+-                            await saveQRCodeToFile(qrPath, qrData.image.replace(/^data:image\/png;base64,/, ""));
+-                            logger(ctx).info("Scan the QR code at", `'${qrPath}'`, "to proceed with login");
+-                        },
+-                        retry,
+-                        abort,
+-                    },
+-                });
+-            }
+-            else {
+-                const qrPath = (_a = options.qrPath) !== null && _a !== void 0 ? _a : "qr.png";
+-                await saveQRCodeToFile(qrPath, qrData.image.replace(/^data:image\/png;base64,/, ""));
+-                logger(ctx).info("Scan the QR code at", `'${qrPath}'`, "to proceed with login");
+-            }
+-            qrTimeout = setTimeout(() => {
++            let qrData = qrGenResult.data;
++            let scanResult;
++            async function handleQrTimeout() {
+                 cleanUp();
+                 logger(ctx).info("QR expired!");
+                 if (callback) {
+@@ -303,10 +256,45 @@ export async function loginQR(ctx, options, callback) {
+                 else {
+                     retry();
+                 }
+-            }, 100000);
+-            const scanResult = await waitingScan(ctx, loginVersion, qrGenResult.data.code, controller.signal);
+-            if (!scanResult || !scanResult.data)
+-                throw new ZaloApiError("Cannot get scan result");
++            }
++            while (true) {
++                if (callback) {
++                    callback({
++                        type: LoginQRCallbackEventType.QRCodeGenerated,
++                        data: Object.assign(Object.assign({}, qrData), { image: qrData.image.replace(/^data:image\/png;base64,/, "") }),
++                        actions: {
++                            async saveToFile(qrPath) {
++                                var _a;
++                                if (qrPath === void 0) { qrPath = (_a = options.qrPath) !== null && _a !== void 0 ? _a : "qr.png"; }
++                                await saveQRCodeToFile(qrPath, qrData.image.replace(/^data:image\/png;base64,/, ""));
++                                logger(ctx).info("Scan the QR code at", `'${qrPath}'`, "to proceed with login");
++                            },
++                            retry,
++                            abort,
++                        },
++                    });
++                }
++                else {
++                    const qrPath = (_a = options.qrPath) !== null && _a !== void 0 ? _a : "qr.png";
++                    await saveQRCodeToFile(qrPath, qrData.image.replace(/^data:image\/png;base64,/, ""));
++                    logger(ctx).info("Scan the QR code at", `'${qrPath}'`, "to proceed with login");
++                }
++                qrTimeout = setTimeout(handleQrTimeout, 100000);
++                scanResult = await waitingScan(ctx, loginVersion, qrData.code, controller.signal);
++                if (!scanResult || !scanResult.data)
++                    throw new ZaloApiError("Cannot get scan result");
++                if (scanResult.data.status == 5)
++                    throw new ZaloApiError(`QRCode login failed.\nResponse: ${JSON.stringify(scanResult, null, 2)}`);
++                if (scanResult.data.status != 4)
++                    break;
++                // second scan required: show the new QR code and wait for the scan again
++                const { code, token, image } = scanResult.data;
++                if (!code || !token || (!image && !callback))
++                    throw new ZaloApiError(`A second scan is required but no QR code was returned.\nResponse: ${JSON.stringify(scanResult, null, 2)}`);
++                logger(ctx).info("A second scan is required");
++                qrData = Object.assign(Object.assign({}, qrData), { code, token, image: image !== null && image !== void 0 ? image : "" });
++                clearTimeout(qrTimeout);
++            }
+             if (callback) {
+                 callback({
+                     type: LoginQRCallbackEventType.QRCodeScanned,
+@@ -317,10 +305,10 @@ export async function loginQR(ctx, options, callback) {
+                     },
+                 });
+             }
+-            const confirmResult = await waitingConfirm(ctx, loginVersion, qrGenResult.data.code, controller.signal);
++            clearTimeout(qrTimeout);
++            const confirmResult = await waitingConfirm(ctx, loginVersion, qrData.code, controller.signal);
+             if (!confirmResult)
+                 throw new ZaloApiError("Cannot get confirm result");
+-            clearTimeout(qrTimeout);
+             if (confirmResult.error_code == -13) {
+                 if (callback) {
+                     callback({
+@@ -340,10 +328,13 @@ export async function loginQR(ctx, options, callback) {
+                 }
+                 return;
+             }
++            else if (confirmResult.error_code == -14) {
++                return handleQrTimeout();
++            }
+             else if (confirmResult.error_code != 0) {
+                 throw new ZaloApiError(`An error has occurred.\nResponse: ${JSON.stringify(confirmResult, null, 2)}`);
+             }
+-            const checkSessionResult = await checkSession(ctx);
++            const checkSessionResult = await checkSession(ctx, (_b = confirmResult.data) === null || _b === void 0 ? void 0 : _b.url);
+             if (!checkSessionResult)
+                 throw new ZaloApiError("Cannot get session, login failed");
+             logger(ctx).info("Successfully logged into the account", scanResult.data.display_name);
+diff --git a/node_modules/zca-js/dist/cjs/apis/loginQR.cjs b/node_modules/zca-js/dist/cjs/apis/loginQR.cjs
+index dbd08ed..6222489 100644
+--- a/node_modules/zca-js/dist/cjs/apis/loginQR.cjs
++++ b/node_modules/zca-js/dist/cjs/apis/loginQR.cjs
+@@ -42,7 +42,7 @@ async function loadLoginPage(ctx) {
+ }
+ async function getLoginInfo(ctx, version) {
+     const form = new URLSearchParams();
+-    form.append("continue", "https://zalo.me/pc");
++    form.append("continue", "https://chat.zalo.me/");
+     form.append("v", version);
+     return await utils.request(ctx, "https://id.zalo.me/account/logininfo", {
+         headers: {
+@@ -56,33 +56,7 @@ async function getLoginInfo(ctx, version) {
+             "sec-fetch-dest": "empty",
+             "sec-fetch-mode": "cors",
+             "sec-fetch-site": "same-origin",
+-            Referer: "https://id.zalo.me/account?continue=https%3A%2F%2Fzalo.me%2Fpc",
+-            "Referrer-Policy": "strict-origin-when-cross-origin",
+-        },
+-        body: form,
+-        method: "POST",
+-    })
+-        .then((res) => res.json())
+-        .catch(utils.logger(ctx).error);
+-}
+-async function verifyClient(ctx, version) {
+-    const form = new URLSearchParams();
+-    form.append("type", "device");
+-    form.append("continue", "https://zalo.me/pc");
+-    form.append("v", version);
+-    return await utils.request(ctx, "https://id.zalo.me/account/verify-client", {
+-        headers: {
+-            accept: "*/*",
+-            "accept-language": "vi-VN,vi;q=0.9,fr-FR;q=0.8,fr;q=0.7,en-US;q=0.6,en;q=0.5",
+-            "content-type": "application/x-www-form-urlencoded",
+-            priority: "u=1, i",
+-            "sec-ch-ua": '"Chromium";v="130", "Google Chrome";v="130", "Not?A_Brand";v="99"',
+-            "sec-ch-ua-mobile": "?0",
+-            "sec-ch-ua-platform": '"Windows"',
+-            "sec-fetch-dest": "empty",
+-            "sec-fetch-mode": "cors",
+-            "sec-fetch-site": "same-origin",
+-            Referer: "https://id.zalo.me/account?continue=https%3A%2F%2Fzalo.me%2Fpc",
++            Referer: "https://id.zalo.me/account?continue=https%3A%2F%2Fchat.zalo.me%2F",
+             "Referrer-Policy": "strict-origin-when-cross-origin",
+         },
+         body: form,
+@@ -93,7 +67,9 @@ async function verifyClient(ctx, version) {
+ }
+ async function generate(ctx, version) {
+     const form = new URLSearchParams();
+-    form.append("continue", "https://zalo.me/pc");
++    // 1 = client builds the QR itself (web's trusted device flow), 0 = use the server's QR image
++    form.append("cliGenQR", "0");
++    form.append("continue", "https://chat.zalo.me/");
+     form.append("v", version);
+     return await utils.request(ctx, "https://id.zalo.me/account/authen/qr/generate", {
+         headers: {
+@@ -107,7 +83,7 @@ async function generate(ctx, version) {
+             "sec-fetch-dest": "empty",
+             "sec-fetch-mode": "cors",
+             "sec-fetch-site": "same-origin",
+-            Referer: "https://id.zalo.me/account?continue=https%3A%2F%2Fzalo.me%2Fpc",
++            Referer: "https://id.zalo.me/account?continue=https%3A%2F%2Fchat.zalo.me%2F",
+             "Referrer-Policy": "strict-origin-when-cross-origin",
+         },
+         body: form,
+@@ -143,7 +119,7 @@ async function waitingScan(ctx, version, code, signal) {
+         method: "POST",
+         signal,
+     })
+-        .then((res) => res.json())
++        .then((res) => (res.status == 502 || res.status == 504 ? { error_code: 8 } : res.json()))
+         .then((data) => {
+         if (data.error_code == 8) {
+             return waitingScan(ctx, version, code, signal);
+@@ -158,8 +134,6 @@ async function waitingScan(ctx, version, code, signal) {
+ async function waitingConfirm(ctx, version, code, signal) {
+     const form = new URLSearchParams();
+     form.append("code", code);
+-    form.append("gToken", "");
+-    form.append("gAction", "CONFIRM_QR");
+     form.append("continue", "https://chat.zalo.me/");
+     form.append("v", version);
+     utils.logger(ctx).info("Please confirm on your phone");
+@@ -182,7 +156,7 @@ async function waitingConfirm(ctx, version, code, signal) {
+         method: "POST",
+         signal,
+     })
+-        .then((res) => res.json())
++        .then((res) => (res.status == 502 || res.status == 504 ? { error_code: 8 } : res.json()))
+         .then((data) => {
+         if (data.error_code == 8) {
+             return waitingConfirm(ctx, version, code, signal);
+@@ -194,8 +168,8 @@ async function waitingConfirm(ctx, version, code, signal) {
+             utils.logger(ctx).error(e);
+     });
+ }
+-async function checkSession(ctx) {
+-    return await utils.request(ctx, "https://id.zalo.me/account/checksession?continue=https%3A%2F%2Fchat.zalo.me%2Findex.html", {
++async function checkSession(ctx, url) {
++    return await utils.request(ctx, url !== null && url !== void 0 ? url : "https://id.zalo.me/account/checksession?continue=https%3A%2F%2Fchat.zalo.me%2Findex.html", {
+         headers: {
+             accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+             "accept-language": "vi-VN,vi;q=0.9,fr-FR;q=0.8,fr;q=0.7,en-US;q=0.6,en;q=0.5",
+@@ -238,7 +212,7 @@ async function loginQR(ctx, options, callback) {
+     ctx.cookie = new toughCookie.CookieJar();
+     ctx.userAgent = options.userAgent;
+     return new Promise(async (resolve, reject) => {
+-        var _a;
++        var _a, _b;
+         const controller = new AbortController();
+         let qrTimeout = null;
+         function cleanUp() {
+@@ -264,33 +238,12 @@ async function loginQR(ctx, options, callback) {
+                 throw new ZaloApiError.ZaloApiError("Cannot get API login version");
+             utils.logger(ctx).info("Got login version:", loginVersion);
+             await getLoginInfo(ctx, loginVersion);
+-            await verifyClient(ctx, loginVersion);
+             const qrGenResult = await generate(ctx, loginVersion);
+             if (!qrGenResult || !qrGenResult.data)
+                 throw new ZaloApiError.ZaloApiError(`Unable to generate QRCode\nResponse: ${JSON.stringify(qrGenResult, null, 2)}`);
+-            const qrData = qrGenResult.data;
+-            if (callback) {
+-                callback({
+-                    type: exports.LoginQRCallbackEventType.QRCodeGenerated,
+-                    data: Object.assign(Object.assign({}, qrGenResult.data), { image: qrGenResult.data.image.replace(/^data:image\/png;base64,/, "") }),
+-                    actions: {
+-                        async saveToFile(qrPath) {
+-                            var _a;
+-                            if (qrPath === void 0) { qrPath = (_a = options.qrPath) !== null && _a !== void 0 ? _a : "qr.png"; }
+-                            await saveQRCodeToFile(qrPath, qrData.image.replace(/^data:image\/png;base64,/, ""));
+-                            utils.logger(ctx).info("Scan the QR code at", `'${qrPath}'`, "to proceed with login");
+-                        },
+-                        retry,
+-                        abort,
+-                    },
+-                });
+-            }
+-            else {
+-                const qrPath = (_a = options.qrPath) !== null && _a !== void 0 ? _a : "qr.png";
+-                await saveQRCodeToFile(qrPath, qrData.image.replace(/^data:image\/png;base64,/, ""));
+-                utils.logger(ctx).info("Scan the QR code at", `'${qrPath}'`, "to proceed with login");
+-            }
+-            qrTimeout = setTimeout(() => {
++            let qrData = qrGenResult.data;
++            let scanResult;
++            async function handleQrTimeout() {
+                 cleanUp();
+                 utils.logger(ctx).info("QR expired!");
+                 if (callback) {
+@@ -306,10 +259,45 @@ async function loginQR(ctx, options, callback) {
+                 else {
+                     retry();
+                 }
+-            }, 100000);
+-            const scanResult = await waitingScan(ctx, loginVersion, qrGenResult.data.code, controller.signal);
+-            if (!scanResult || !scanResult.data)
+-                throw new ZaloApiError.ZaloApiError("Cannot get scan result");
++            }
++            while (true) {
++                if (callback) {
++                    callback({
++                        type: exports.LoginQRCallbackEventType.QRCodeGenerated,
++                        data: Object.assign(Object.assign({}, qrData), { image: qrData.image.replace(/^data:image\/png;base64,/, "") }),
++                        actions: {
++                            async saveToFile(qrPath) {
++                                var _a;
++                                if (qrPath === void 0) { qrPath = (_a = options.qrPath) !== null && _a !== void 0 ? _a : "qr.png"; }
++                                await saveQRCodeToFile(qrPath, qrData.image.replace(/^data:image\/png;base64,/, ""));
++                                utils.logger(ctx).info("Scan the QR code at", `'${qrPath}'`, "to proceed with login");
++                            },
++                            retry,
++                            abort,
++                        },
++                    });
++                }
++                else {
++                    const qrPath = (_a = options.qrPath) !== null && _a !== void 0 ? _a : "qr.png";
++                    await saveQRCodeToFile(qrPath, qrData.image.replace(/^data:image\/png;base64,/, ""));
++                    utils.logger(ctx).info("Scan the QR code at", `'${qrPath}'`, "to proceed with login");
++                }
++                qrTimeout = setTimeout(handleQrTimeout, 100000);
++                scanResult = await waitingScan(ctx, loginVersion, qrData.code, controller.signal);
++                if (!scanResult || !scanResult.data)
++                    throw new ZaloApiError.ZaloApiError("Cannot get scan result");
++                if (scanResult.data.status == 5)
++                    throw new ZaloApiError.ZaloApiError(`QRCode login failed.\nResponse: ${JSON.stringify(scanResult, null, 2)}`);
++                if (scanResult.data.status != 4)
++                    break;
++                // second scan required: show the new QR code and wait for the scan again
++                const { code, token, image } = scanResult.data;
++                if (!code || !token || (!image && !callback))
++                    throw new ZaloApiError.ZaloApiError(`A second scan is required but no QR code was returned.\nResponse: ${JSON.stringify(scanResult, null, 2)}`);
++                utils.logger(ctx).info("A second scan is required");
++                qrData = Object.assign(Object.assign({}, qrData), { code, token, image: image !== null && image !== void 0 ? image : "" });
++                clearTimeout(qrTimeout);
++            }
+             if (callback) {
+                 callback({
+                     type: exports.LoginQRCallbackEventType.QRCodeScanned,
+@@ -320,10 +308,10 @@ async function loginQR(ctx, options, callback) {
+                     },
+                 });
+             }
+-            const confirmResult = await waitingConfirm(ctx, loginVersion, qrGenResult.data.code, controller.signal);
++            clearTimeout(qrTimeout);
++            const confirmResult = await waitingConfirm(ctx, loginVersion, qrData.code, controller.signal);
+             if (!confirmResult)
+                 throw new ZaloApiError.ZaloApiError("Cannot get confirm result");
+-            clearTimeout(qrTimeout);
+             if (confirmResult.error_code == -13) {
+                 if (callback) {
+                     callback({
+@@ -343,10 +331,13 @@ async function loginQR(ctx, options, callback) {
+                 }
+                 return;
+             }
++            else if (confirmResult.error_code == -14) {
++                return handleQrTimeout();
++            }
+             else if (confirmResult.error_code != 0) {
+                 throw new ZaloApiError.ZaloApiError(`An error has occurred.\nResponse: ${JSON.stringify(confirmResult, null, 2)}`);
+             }
+-            const checkSessionResult = await checkSession(ctx);
++            const checkSessionResult = await checkSession(ctx, (_b = confirmResult.data) === null || _b === void 0 ? void 0 : _b.url);
+             if (!checkSessionResult)
+                 throw new ZaloApiError.ZaloApiError("Cannot get session, login failed");
+             utils.logger(ctx).info("Successfully logged into the account", scanResult.data.display_name);

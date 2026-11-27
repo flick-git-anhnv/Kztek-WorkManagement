@@ -402,6 +402,14 @@ model SystemSetting {
   notifyZaloOnStatusChange Boolean   @default(false)
   notifyZaloOnComment      Boolean   @default(false)
 
+  // Zalo cá nhân (zca-js): đăng nhập bằng QR, gửi tin theo SĐT của member. Credentials được mã hóa AES-GCM, KHÔNG ghi ra data/system-config.json.
+  enableZaloPersonal          Boolean   @default(false)
+  zaloPersonalCredentials     String?   @db.Text
+  zaloPersonalAccountId       String?
+  zaloPersonalAccountName     String?
+  zaloPersonalLoggedAt        DateTime?
+  notifyZaloPersonalOnAssign  Boolean   @default(true)
+
   // Discord Integration Settings (Bot DM cá nhân + Webhook kênh chung)
   enableDiscordIntegration    Boolean @default(false)
   discordClientId             String? @default("") // OAuth2 Application (Client) ID - dùng cho "Kết nối Discord"

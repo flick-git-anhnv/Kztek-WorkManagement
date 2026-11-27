@@ -8,6 +8,9 @@ const nextConfig: NextConfig = {
   // Ẩn dev indicator badge (nút tròn N) để không che khuất bottom navigation trên mobile
   devIndicators: false,
 
+  // zca-js (Zalo cá nhân) là gói ESM thuần Node, có WebSocket/cookie — để Node nạp trực tiếp thay vì bundle.
+  serverExternalPackages: ["zca-js"],
+
   typescript: {
     ignoreBuildErrors: true,
   },

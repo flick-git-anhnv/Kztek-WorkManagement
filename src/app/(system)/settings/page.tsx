@@ -39,6 +39,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { boardHref } from "@/lib/board-link";
+import { ZaloPersonalPanel } from "@/components/settings/zalo-personal-panel";
 import { SETTINGS_SECTIONS, type SettingsSection } from "@/lib/permissions";
 
 type SettingsAccess = { canView: boolean; canEdit: Record<SettingsSection, boolean> };
@@ -119,7 +120,7 @@ export default function AdminSettingsPage() {
   const router = useRouter();
   const projectId = useActiveProjectId();
 
-  const [activeTab, setActiveTab] = useState<"smtp" | "branding" | "notifications" | "zalo" | "discord" | "diagnostics">("smtp");
+  const [activeTab, setActiveTab] = useState<"smtp" | "branding" | "notifications" | "zalo" | "zaloPersonal" | "discord" | "diagnostics">("smtp");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [accessDenied, setAccessDenied] = useState(false);
@@ -568,6 +569,18 @@ export default function AdminSettingsPage() {
               CHƯA BẬT
             </span>
           )}
+        </button>
+
+        <button
+          onClick={() => setActiveTab("zaloPersonal")}
+          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition-all duration-200 cursor-pointer whitespace-nowrap rounded-t-xl ${
+            activeTab === "zaloPersonal"
+              ? "border-accent text-accent bg-accent/5 font-extrabold"
+              : "border-transparent text-muted hover:text-foreground hover:bg-surface-2"
+          }`}
+        >
+          <Smartphone className="h-4 w-4 shrink-0" />
+          <span>Zalo Cá Nhân (QR)</span>
         </button>
 
         <button
@@ -1359,6 +1372,9 @@ export default function AdminSettingsPage() {
           </div>
         </fieldset>
       )}
+
+      {/* Tab: Zalo cá nhân (zca-js) — đăng nhập QR, gửi tin theo SĐT member */}
+      {activeTab === "zaloPersonal" && <ZaloPersonalPanel key="zaloPersonal" canEdit={access.canEdit.zalo} />}
 
       {/* Tab: Tích hợp Discord (Bot DM + Webhook kênh chung) */}
       {activeTab === "discord" && (

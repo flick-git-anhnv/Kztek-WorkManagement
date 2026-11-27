@@ -19,6 +19,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY package.json package-lock.json ./
 COPY prisma ./prisma
 COPY prisma.config.ts ./
+COPY patches ./patches
 RUN npm ci
 
 # --- Stage 2: builder — build Next.js (standalone output) ------------------
