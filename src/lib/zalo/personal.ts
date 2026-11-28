@@ -336,13 +336,22 @@ export async function notifyUserViaZaloPersonal(
   params: { type: "ASSIGNED" | "TEST"; title: string; message: string; link?: string }
 ): Promise<boolean> {
   try {
-    if (!recipient.phone) return false;
+    if (!recipient.phone) {
+      console.log(`[ZaloPersonal] Bỏ qua user ${recipient.id}: hồ sơ chưa có số điện thoại`);
+      return false;
+    }
     const row = await prisma.systemSetting.findUnique({
       where: { id: SETTING_ID },
       select: { enableZaloPersonal: true, notifyZaloPersonalOnAssign: true, zaloPersonalCredentials: true },
     });
-    if (!row?.enableZaloPersonal || !row.zaloPersonalCredentials) return false;
-    if (params.type === "ASSIGNED" && !row.notifyZaloPersonalOnAssign) return false;
+    if (!row?.enableZaloPersonal || !row.zaloPersonalCredentials) {
+      console.log("[ZaloPersonal] Bỏ qua: chưa bật 'Bật gửi tin' hoặc chưa đăng nhập QR");
+      return false;
+    }
+    if (params.type === "ASSIGNED" && !row.notifyZaloPersonalOnAssign) {
+      console.log("[ZaloPersonal] Bỏ qua: đang tắt 'Thông báo khi được giao việc mới'");
+      return false;
+    }
 
     const text = [`🔔 ${params.title}`, params.message, params.link].filter(Boolean).join("\n");
     const log = await prisma.zaloMessageLog.create({
