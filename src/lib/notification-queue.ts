@@ -8,6 +8,7 @@ import {
   sendTaskMentionEmail,
 } from "@/lib/mail";
 import { notifyUserViaZalo } from "@/lib/zalo/notify";
+import { notifyUserViaZaloPersonal } from "@/lib/zalo/personal";
 import { notifyUserViaDiscordDM, broadcastDiscordWebhook } from "@/lib/discord/notify";
 import { getUserNotificationPreference, isChannelEnabledForEvent } from "@/lib/notification-preferences";
 
@@ -249,11 +250,27 @@ class NotificationQueue {
 
       // 4. Gửi Zalo (OA/ZNS) — chỉ khi user không tắt kênh Zalo cho loại này (công tắc tổng được check trong notifyUserViaZalo)
       if (isChannelEnabledForEvent(pref, "zalo", "ASSIGNED")) {
-        await notifyUserViaZalo(assignee, {
+        // Ưu tiên Zalo cá nhân (gửi theo SĐT member, kèm link việc); chỉ khi không gửi được mới dùng OA/ZNS để tránh nhận trùng
+        const sentPersonal = await notifyUserViaZaloPersonal(assignee, {
           type: "ASSIGNED",
           title: notifyTitle,
-          message: notifyMessage,
+          message: [
+            notifyMessage,
+            `Dự án: ${project.name}`,
+            `Ưu tiên: ${task.priority}`,
+            task.dueDate ? `Hạn chót: ${task.dueDate.toLocaleDateString("vi-VN")}` : null,
+          ]
+            .filter(Boolean)
+            .join("\n"),
+          link: directTaskUrl,
         });
+        if (!sentPersonal) {
+          await notifyUserViaZalo(assignee, {
+            type: "ASSIGNED",
+            title: notifyTitle,
+            message: notifyMessage,
+          });
+        }
       }
 
       // 5. Gửi DM Discord cá nhân — chỉ khi user không tắt kênh Discord cho loại này

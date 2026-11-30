@@ -12,6 +12,7 @@ import {
   Calendar,
   Layers,
   ChevronRight,
+  ChevronDown,
   Sparkles,
   Check,
   AlertCircle,
@@ -35,6 +36,7 @@ import {
 } from "lucide-react";
 import type { SprintDto, TaskDto, MemberDto, LabelDto } from "@/lib/types";
 import { STATUSES, PRIORITIES, TASK_TYPES, statusMeta } from "@/lib/constants";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -214,7 +216,7 @@ export function SprintDetailDialog({
       const diffMs = end.getTime() - now.getTime();
       const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
       if (sprint.status === "COMPLETED") {
-        statusLabel = "Đã hoàn thành";
+        statusLabel = "";
       } else if (diffDays < 0) {
         statusLabel = `Đã quá hạn ${Math.abs(diffDays)} ngày`;
       } else if (diffDays === 0) {
@@ -459,10 +461,12 @@ export function SprintDetailDialog({
   return (
     <>
       <Dialog
+        dismissableMask={true}
+        closeOnEscape={true}
         visible={open}
         onHide={() => onOpenChange(false)}
         showHeader={false}
-        className="max-w-5xl w-[96vw] p-0 overflow-hidden border border-line bg-surface shadow-2xl rounded-2xl flex flex-col max-h-[90vh]"
+        className="max-w-6xl w-[96vw] p-0 overflow-hidden border border-line bg-surface shadow-2xl rounded-2xl flex flex-col max-h-[90vh]"
         contentClassName="p-0 overflow-hidden flex flex-col max-h-[90vh] bg-surface"
       >
         <div className="flex flex-col h-full overflow-hidden bg-surface">
@@ -503,15 +507,14 @@ export function SprintDetailDialog({
                     </span>
                   )}
 
-                  {timeInfo && timeInfo.statusLabel && (
+                  {sprint.status !== "COMPLETED" && timeInfo && timeInfo.statusLabel && (
                     <span
-                      className={`text-xs font-medium px-2.5 py-0.5 rounded-full border ${
-                        sprint.status === "COMPLETED"
-                          ? "bg-surface-2 text-muted border-line"
-                          : timeInfo.daysLeft !== null && timeInfo.daysLeft <= 2
+                      className={cn(
+                        "text-xs font-medium px-2.5 py-0.5 rounded-full border",
+                        timeInfo.daysLeft !== null && timeInfo.daysLeft <= 2
                           ? "bg-accent/10 text-accent border-accent/20"
-                          : "bg-accent/10 text-accent border-accent/20"
-                      }`}
+                          : "bg-surface-2 text-muted border-line"
+                      )}
                     >
                       ⏳ {timeInfo.statusLabel}
                     </span>
@@ -603,18 +606,18 @@ export function SprintDetailDialog({
             </div>
 
             {/* Goal & Dates row */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs pt-1">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs pt-0.5">
               <div className="flex-1 min-w-0">
                 {sprint.goal ? (
-                  <div className="bg-surface-2/70 border border-line/60 rounded-xl px-3.5 py-2 text-foreground/90 leading-relaxed flex items-start gap-2">
-                    <span className="text-base leading-none mt-0.5">🎯</span>
-                    <div className="flex-1 min-w-0">
-                      <strong className="text-foreground block mb-0.5">Mục tiêu Sprint:</strong>
-                      <RichMarkdown content={sprint.goal} />
+                  <div className="bg-surface-2/60 border border-line/70 rounded-xl px-3 py-1.5 text-foreground/90 flex items-start gap-2 text-xs">
+                    <span className="text-sm shrink-0 mt-0.5">🎯</span>
+                    <div className="flex-1 min-w-0 leading-relaxed">
+                      <span className="text-[11px] font-bold text-muted uppercase tracking-wider mr-1.5">Mục tiêu:</span>
+                      <span className="text-foreground/90 inline"><RichMarkdown content={sprint.goal} /></span>
                     </div>
                   </div>
                 ) : (
-                  <div className="text-muted italic flex items-center gap-1.5">
+                  <div className="text-muted italic flex items-center gap-1.5 py-0.5">
                     <span>Chưa thiết lập mục tiêu cho sprint này.</span>
                     <button
                       onClick={() => setEditOpen(true)}
@@ -627,13 +630,13 @@ export function SprintDetailDialog({
               </div>
 
               {(sprint.startDate || sprint.endDate) && (
-                <div className="flex items-center gap-2 text-xs text-muted shrink-0 bg-surface px-3 py-1.5 rounded-lg border border-line">
+                <div className="flex items-center gap-1.5 text-xs text-muted shrink-0 bg-surface px-2.5 py-1 rounded-lg border border-line self-start sm:self-auto">
                   <Calendar className="h-3.5 w-3.5 text-accent" />
-                  <span>
+                  <span className="font-medium text-foreground">
                     {sprint.startDate ? format(new Date(sprint.startDate), "dd/MM/yyyy") : "—"}
                   </span>
                   <span>→</span>
-                  <span>
+                  <span className="font-medium text-foreground">
                     {sprint.endDate ? format(new Date(sprint.endDate), "dd/MM/yyyy") : "—"}
                   </span>
                 </div>
@@ -802,11 +805,11 @@ export function SprintDetailDialog({
 
             {/* Member Workload Avatars */}
             {stats.workloads.length > 0 && (
-              <div className="rounded-2xl border border-line bg-surface-2/30 p-3 space-y-2">
-                <div className="flex items-center justify-between text-xs font-bold text-foreground">
+              <div className="rounded-xl border border-line bg-surface-2/30 p-2.5 space-y-1.5">
+                <div className="flex items-center justify-between text-[11px] font-bold text-muted uppercase tracking-wider">
                   <span className="flex items-center gap-1.5">
-                    <Users className="h-4 w-4 text-accent" />
-                    Phân bổ công việc theo nhân sự trong Sprint ({stats.workloads.length})
+                    <Users className="h-3.5 w-3.5 text-accent" />
+                    Phân bổ công việc ({stats.workloads.length} nhân sự)
                   </span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
@@ -815,17 +818,17 @@ export function SprintDetailDialog({
                     return (
                       <div
                         key={w.user.id}
-                        className="flex items-center gap-2.5 rounded-xl bg-surface p-2.5 border border-line hover:border-line-strong transition-all"
+                        className="flex items-center gap-2 rounded-lg bg-surface px-2.5 py-1.5 border border-line hover:border-line-strong transition-all"
                       >
-                        <Avatar className="h-8 w-8 shrink-0 border border-white/10">
-                          <AvatarFallback color={w.user.avatarColor} className="text-[10px] font-bold">
+                        <Avatar className="h-7 w-7 shrink-0 border border-white/10">
+                          <AvatarFallback color={w.user.avatarColor} className="text-[9px] font-bold">
                             {initials(w.user.name)}
                           </AvatarFallback>
                         </Avatar>
-                        <div className="min-w-0 flex-1 space-y-1">
+                        <div className="min-w-0 flex-1 space-y-0.5">
                           <div className="flex items-center justify-between">
                             <p className="text-xs font-bold text-foreground truncate">{w.user.name}</p>
-                            <span className="text-[10px] font-mono text-accent font-bold">
+                            <span className="text-[10px] font-mono text-accent font-bold ml-1 shrink-0">
                               {w.points} pts
                             </span>
                           </div>
@@ -847,8 +850,8 @@ export function SprintDetailDialog({
                   })}
 
                   {stats.unassignedCount > 0 && (
-                    <div className="flex items-center gap-2.5 rounded-xl bg-amber-500/5 p-2.5 border border-amber-500/20">
-                      <div className="h-8 w-8 rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold text-xs shrink-0">
+                    <div className="flex items-center gap-2 rounded-lg bg-amber-500/5 px-2.5 py-1.5 border border-amber-500/20">
+                      <div className="h-7 w-7 rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold text-xs shrink-0">
                         ?
                       </div>
                       <div className="min-w-0 flex-1 space-y-0.5">
@@ -962,7 +965,7 @@ export function SprintDetailDialog({
                     placeholder="Tìm công việc..."
                     value={taskSearch}
                     onChange={(e) => setTaskSearch(e.target.value)}
-                    className="h-8 w-44 pl-8 text-xs bg-surface border-line"
+                    className="h-8.5 w-52 pl-8 text-xs bg-surface border-line rounded-lg"
                   />
                 </div>
 
@@ -975,28 +978,28 @@ export function SprintDetailDialog({
                     ...members.map((m) => ({ label: m.user.name, value: m.user.id })),
                   ]}
                   onChange={(e) => setTaskAssigneeFilter(e.value)}
-                  className="p-inputtext-sm h-8 text-xs bg-surface border border-line rounded-lg"
+                  className="p-inputtext-sm h-8.5 text-xs bg-surface border border-line rounded-lg"
                 />
               </div>
 
               {/* Task Items List Table */}
-              <div className="rounded-2xl border border-line bg-surface/50 overflow-hidden shadow-sm">
-                <div className="overflow-x-auto">
-                  <div className="min-w-[800px]">
-                    {/* Table Header */}
-                    <div className="grid grid-cols-[105px_1fr_120px_65px_85px_130px_130px_28px] items-center gap-3 px-4 py-2.5 text-[11px] font-bold text-muted uppercase tracking-wider border-b border-line bg-surface-2/60">
+              <div className="rounded-2xl border border-line bg-surface/50 overflow-hidden shadow-xs">
+                <div className="overflow-x-auto w-full">
+                  <div className="w-full min-w-[960px]">
+                    {/* Table Header: Cột tiêu đề dùng 1fr nhận trọn width còn lại, trạng thái đẩy sang phải */}
+                    <div className="grid grid-cols-[115px_1fr_140px_55px_75px_120px_115px_30px] items-center gap-2.5 px-4 py-2 text-[10.5px] font-bold text-muted uppercase tracking-wider border-b border-line bg-surface-2/60 w-full">
                       <span className="flex items-center gap-1">Mã task</span>
                       <span>Tiêu đề công việc</span>
                       <span>Nhãn</span>
                       <span className="text-center">Points</span>
                       <span className="text-center">Hạn chót</span>
                       <span>Phụ trách</span>
-                      <span>Trạng thái</span>
+                      <span className="text-left">Trạng thái</span>
                       <span></span>
                     </div>
 
                     {/* Table Body */}
-                    <div className="divide-y divide-line">
+                    <div className="divide-y divide-line/70">
                   {filteredSprintTasks.length === 0 ? (
                     <div className="flex flex-col items-center justify-center gap-2 py-6 px-4 text-center">
                       <Layers className="h-8 w-8 text-muted" />
@@ -1037,66 +1040,78 @@ export function SprintDetailDialog({
                         t.dueDate &&
                         !isDone &&
                         isBefore(new Date(t.dueDate), new Date(new Date().setHours(0, 0, 0, 0)));
+                      const sm = statusMeta(t.status);
 
                       return (
                         <div
                           key={t.id}
                           onClick={() => onSelectTask(t.id)}
-                          className={`group grid grid-cols-[105px_1fr_130px_70px_85px_135px_130px_28px] items-center gap-3 px-4 py-2.5 transition-all cursor-pointer ${
+                          className={cn(
+                            "group grid grid-cols-[115px_1fr_140px_55px_75px_120px_115px_30px] items-center gap-2.5 px-4 py-2.5 transition-all cursor-pointer border-b border-line/60 last:border-b-0 w-full",
                             isDone
-                              ? "bg-surface/30 opacity-80 hover:opacity-100 hover:bg-surface-2/40"
+                              ? "bg-surface/35 hover:bg-surface-2/50"
                               : "bg-surface hover:bg-surface-2/70"
-                          }`}
+                          )}
                         >
-                          {/* Col 1: Type + Task Code + Priority */}
+                          {/* Col 1: Type + Priority + Task Code (Cố định 115px, gom gọn icon bên trái, không tràn sang cột tiêu đề) */}
                           <div className="flex items-center gap-1.5 min-w-0">
-                            <div className="shrink-0 p-1 rounded bg-surface-2 border border-line">
+                            <div className="shrink-0 p-0.5 rounded bg-surface-2 border border-line" title={`Loại: ${t.type}`}>
                               <TypeIcon type={t.type} />
+                            </div>
+                            <div className="shrink-0" title={`Độ ưu tiên: ${t.priority}`}>
+                              <PriorityIcon priority={t.priority} />
                             </div>
                             <span className="font-mono text-xs font-bold text-accent shrink-0">
                               #{projectKey}-{t.number}
                             </span>
-                            <div className="shrink-0 ml-0.5" title={`Độ ưu tiên: ${t.priority}`}>
-                              <PriorityIcon priority={t.priority} />
-                            </div>
                           </div>
 
-                          {/* Col 2: Title & Checklist */}
-                          <div className="flex items-center gap-2 min-w-0 pr-2">
+                          {/* Col 2: Title & Checklist (Hiển thị trọn vẹn, chiếm toàn bộ 1fr còn lại, không cắt cụt, không gạch ngang) */}
+                          <div className="flex items-start gap-2 min-w-0 pr-3">
                             <span
-                              className={`text-xs font-semibold text-foreground truncate min-w-0 ${
-                                isDone ? "line-through text-muted" : "group-hover:text-accent transition-colors"
-                              }`}
+                              className={cn(
+                                "text-xs leading-relaxed block break-words",
+                                isDone
+                                  ? "text-foreground/80 font-medium"
+                                  : "text-foreground font-semibold group-hover:text-accent transition-colors"
+                              )}
                               title={t.title}
                             >
                               {t.title}
                             </span>
 
                             {t.subtasks && t.subtasks.length > 0 && (
-                              <span className="text-[10px] font-mono text-muted flex items-center gap-0.5 shrink-0 bg-surface-2 px-1.5 py-0.5 rounded border border-line">
+                              <span className="text-[10px] font-mono text-muted flex items-center gap-0.5 shrink-0 bg-surface-2 px-1.5 py-0.5 rounded border border-line mt-0.5">
                                 <CheckSquare className="h-3 w-3 text-accent" />
                                 {t.subtasks.filter((s) => s.done).length}/{t.subtasks.length}
                               </span>
                             )}
                           </div>
 
-                          {/* Col 3: Labels */}
+                          {/* Col 3: Labels (Pills rõ nét, không bị cắt ngắn thành comp:... hay tech:...) */}
                           <div className="hidden sm:flex items-center gap-1 min-w-0 overflow-hidden">
                             {t.labels && t.labels.length > 0 ? (
-                              t.labels.slice(0, 2).map((l) => (
+                              <>
                                 <span
-                                  key={l.label.id}
-                                  className="text-[10px] font-semibold px-2 py-0.5 rounded-full truncate max-w-[60px]"
+                                  className="text-[9.5px] font-semibold px-2 py-0.5 rounded-full truncate max-w-[105px]"
                                   style={{
-                                    backgroundColor: `${l.label.color}15`,
-                                    color: l.label.color,
-                                    border: `1px solid ${l.label.color}30`,
+                                    backgroundColor: `${t.labels[0].label.color}15`,
+                                    color: t.labels[0].label.color,
+                                    border: `1px solid ${t.labels[0].label.color}30`,
                                   }}
-                                  title={l.label.name}
+                                  title={t.labels[0].label.name}
                                 >
-                                  {l.label.name}
+                                  {t.labels[0].label.name}
                                 </span>
-                              ))
+                                {t.labels.length > 1 && (
+                                  <span
+                                    className="text-[9px] font-mono font-bold text-muted bg-surface-2 px-1 py-0.5 rounded border border-line shrink-0"
+                                    title={t.labels.slice(1).map((l) => l.label.name).join(", ")}
+                                  >
+                                    +{t.labels.length - 1}
+                                  </span>
+                                )}
+                              </>
                             ) : (
                               <span className="text-[11px] text-muted/30">—</span>
                             )}
@@ -1105,7 +1120,7 @@ export function SprintDetailDialog({
                           {/* Col 4: Story Points */}
                           <div className="flex items-center justify-center">
                             {t.storyPoints !== null && t.storyPoints !== undefined ? (
-                              <span className="rounded-md bg-surface-2 border border-line px-2 py-0.5 text-[11px] font-mono font-bold text-foreground">
+                              <span className="rounded-md bg-surface-2 border border-line px-1.5 py-0.5 text-[10.5px] font-mono font-bold text-foreground">
                                 {t.storyPoints} pts
                               </span>
                             ) : (
@@ -1117,11 +1132,12 @@ export function SprintDetailDialog({
                           <div className="flex items-center justify-center">
                             {t.dueDate ? (
                               <span
-                                className={`text-[11px] font-medium flex items-center gap-1 px-2 py-0.5 rounded-md ${
+                                className={cn(
+                                  "text-[10.5px] font-medium flex items-center gap-1 px-1.5 py-0.5 rounded-md",
                                   isOverdue
                                     ? "bg-accent/15 text-accent border border-accent/30"
                                     : "text-muted bg-surface-2 border border-line/60"
-                                }`}
+                                )}
                               >
                                 <Calendar className="h-3 w-3 shrink-0" />
                                 {format(new Date(t.dueDate), "dd/MM")}
@@ -1144,7 +1160,7 @@ export function SprintDetailDialog({
                                   </AvatarFallback>
                                 </Avatar>
                                 <span
-                                  className="text-xs text-muted font-medium truncate max-w-[100px]"
+                                  className="text-xs text-muted font-medium truncate max-w-[85px]"
                                   title={t.assignee.name}
                                 >
                                   {t.assignee.name}
@@ -1157,14 +1173,30 @@ export function SprintDetailDialog({
                             )}
                           </div>
 
-                          {/* Col 7: Status Dropdown */}
-                          <div onClick={(e) => e.stopPropagation()} className="w-full">
-                            <Dropdown
-                              value={t.status}
-                              options={STATUSES.map((s) => ({ label: s.label, value: s.id }))}
-                              onChange={(e) => handleQuickStatusChange(t.id, e.value, e as any)}
-                              className="w-full h-7 text-[11px] font-bold rounded-lg border border-line bg-surface-2"
-                            />
+                          {/* Col 7: Compact Status Pill Select (nhỏ gọn, không cồng kềnh như dropdown form) */}
+                          <div onClick={(e) => e.stopPropagation()} className="relative w-full">
+                            <div className="relative">
+                              <select
+                                value={t.status}
+                                onChange={(e) => handleQuickStatusChange(t.id, e.target.value, e as any)}
+                                className="w-full h-6 pl-2 pr-5 text-[10.5px] font-bold rounded-md border appearance-none cursor-pointer transition-all truncate text-left focus:outline-none focus:ring-1 focus:ring-accent"
+                                style={{
+                                  backgroundColor: `${sm.color}15`,
+                                  color: sm.color,
+                                  borderColor: `${sm.color}35`,
+                                }}
+                              >
+                                {STATUSES.map((s) => (
+                                  <option key={s.id} value={s.id} className="bg-surface text-foreground font-medium text-xs">
+                                    {s.label}
+                                  </option>
+                                ))}
+                              </select>
+                              <ChevronDown
+                                className="absolute right-1.5 top-1/2 -translate-y-1/2 h-3 w-3 pointer-events-none opacity-70"
+                                style={{ color: sm.color }}
+                              />
+                            </div>
                           </div>
 
                           {/* Col 8: Action Remove */}
@@ -1209,6 +1241,8 @@ export function SprintDetailDialog({
 
       {/* EDIT SPRINT MODAL */}
       <Dialog
+        dismissableMask={true}
+        closeOnEscape={true}
         header={
           <div className="flex items-center gap-2 text-base font-bold text-foreground">
             <Edit3 className="h-4 w-4 text-accent" />
@@ -1289,6 +1323,8 @@ export function SprintDetailDialog({
 
       {/* ADD TASKS FROM BACKLOG MODAL */}
       <Dialog
+        dismissableMask={true}
+        closeOnEscape={true}
         header={
           <div className="flex items-center gap-2 text-base font-bold text-foreground">
             <Plus className="h-4 w-4 text-accent" />

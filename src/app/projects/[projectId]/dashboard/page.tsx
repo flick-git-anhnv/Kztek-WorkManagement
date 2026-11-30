@@ -403,7 +403,7 @@ export default function ProjectDashboardPage() {
 
           {hasManageRight && (
             <Link
-              href={`/projects/${projectId}/all-projects`}
+              href="/all-projects"
               className="h-8.5 sm:h-9 px-3 text-xs font-bold border border-accent/40 text-accent hover:bg-accent/10 shadow-sm gap-1.5 inline-flex items-center justify-center rounded-md cursor-pointer transition-colors shrink-0"
             >
               <FolderKanban className="h-3.5 w-3.5 text-accent" />
@@ -523,11 +523,11 @@ export default function ProjectDashboardPage() {
             <div className="flex items-baseline justify-between mt-1">
               <span className="text-xl font-black text-purple-600 leading-none">{ticketStats.resolutionRate}%</span>
               <span className="text-[10px] text-muted font-medium">
-                {ticketStats.resolved + ticketStats.closed}/{ticketStats.total} xong
+                {ticketStats.closed}/{ticketStats.total - ticketStats.cancelled} xong
               </span>
             </div>
             <div className="mt-1.5 flex items-center justify-between text-[9px] text-muted">
-              <span>Mở: {ticketStats.open + ticketStats.triaged}</span>
+              <span>Mở: {ticketStats.open + ticketStats.acknowledged + ticketStats.triaged}</span>
               <span>Đang sửa: {ticketStats.inProgress}</span>
             </div>
           </div>
@@ -559,7 +559,7 @@ export default function ProjectDashboardPage() {
               </span>
               <Link
                 href={`/projects/${projectId}/sprints`}
-                className="h-7.5 px-3 rounded-lg bg-accent text-white hover:bg-accent-hover font-bold text-xs inline-flex items-center gap-1 shadow-md shadow-accent/25 transition-all cursor-pointer hover:scale-105 active:scale-95 shrink-0"
+                className="h-8.5 sm:h-9 px-3.5 rounded-xl bg-accent text-white hover:bg-accent-hover font-bold text-xs inline-flex items-center gap-1 shadow-md shadow-accent/25 transition-all cursor-pointer hover:scale-105 active:scale-95 shrink-0"
               >
                 <span>Chi tiết</span>
                 <ChevronRight className="h-3.5 w-3.5" />
@@ -646,9 +646,9 @@ export default function ProjectDashboardPage() {
               </div>
               <Link
                 href={boardHref(projectId)}
-                className="px-2 py-0.5 rounded-md bg-accent/15 hover:bg-accent/25 text-accent border border-accent/30 text-[10px] font-bold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                className="h-8.5 px-3 rounded-xl bg-accent/15 hover:bg-accent/25 text-accent border border-accent/30 text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
               >
-                Mở Board <ArrowUpRight className="h-3 w-3" />
+                <span>Mở Board</span> <ArrowUpRight className="h-3.5 w-3.5" />
               </Link>
             </div>
 
@@ -749,9 +749,9 @@ export default function ProjectDashboardPage() {
 
               <Link
                 href={`/projects/${projectId}/reports`}
-                className="px-2 py-0.5 rounded-md bg-accent/15 hover:bg-accent/25 text-accent border border-accent/30 text-[10px] font-bold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                className="h-8 px-2.5 sm:px-3 rounded-lg bg-accent/15 hover:bg-accent/25 text-accent border border-accent/30 text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
               >
-                Báo cáo KPI <ArrowUpRight className="h-3 w-3" />
+                <span>Báo cáo KPI</span> <ArrowUpRight className="h-3.5 w-3.5" />
               </Link>
             </div>
 
@@ -912,6 +912,8 @@ export default function ProjectDashboardPage() {
       {/* MODAL 1: CÀI ĐẶT & CHỈNH SỬA DỰ ÁN                                       */}
       {/* ========================================================================= */}
       <Dialog
+        dismissableMask={true}
+        closeOnEscape={true}
         header="Cài Đặt Dự Án"
         visible={settingsOpen}
         onHide={() => setSettingsOpen(false)}
@@ -1021,6 +1023,8 @@ export default function ProjectDashboardPage() {
       {/* MODAL 2: XÁC NHẬN XÓA DỰ ÁN AN TOÀN                                       */}
       {/* ========================================================================= */}
       <Dialog
+        dismissableMask={true}
+        closeOnEscape={true}
         header="Xác Nhận Xóa Dự Án Vĩnh Viễn"
         visible={deleteModalOpen}
         onHide={() => setDeleteModalOpen(false)}

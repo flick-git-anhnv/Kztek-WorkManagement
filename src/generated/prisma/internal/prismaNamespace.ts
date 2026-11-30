@@ -2036,6 +2036,8 @@ export const UserScalarFieldEnum = {
   email: 'email',
   passwordHash: 'passwordHash',
   mustChangePassword: 'mustChangePassword',
+  isActive: 'isActive',
+  tokenVersion: 'tokenVersion',
   avatarColor: 'avatarColor',
   title: 'title',
   role: 'role',
@@ -2173,6 +2175,8 @@ export const TaskScalarFieldEnum = {
   position: 'position',
   assigneeId: 'assigneeId',
   creatorId: 'creatorId',
+  contactName: 'contactName',
+  contactPhone: 'contactPhone',
   dueDate: 'dueDate',
   completedAt: 'completedAt',
   createdAt: 'createdAt',
@@ -2251,6 +2255,14 @@ export const CustomerTicketScalarFieldEnum = {
   internalNotes: 'internalNotes',
   resolutionNotes: 'resolutionNotes',
   resolvedAt: 'resolvedAt',
+  closeReason: 'closeReason',
+  closedById: 'closedById',
+  acknowledgedAt: 'acknowledgedAt',
+  acknowledgedById: 'acknowledgedById',
+  priorityConfirmedAt: 'priorityConfirmedAt',
+  priorityConfirmedById: 'priorityConfirmedById',
+  startedAt: 'startedAt',
+  assigneeId: 'assigneeId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -2320,6 +2332,12 @@ export const SystemSettingScalarFieldEnum = {
   notifyZaloOnAssign: 'notifyZaloOnAssign',
   notifyZaloOnStatusChange: 'notifyZaloOnStatusChange',
   notifyZaloOnComment: 'notifyZaloOnComment',
+  enableZaloPersonal: 'enableZaloPersonal',
+  zaloPersonalCredentials: 'zaloPersonalCredentials',
+  zaloPersonalAccountId: 'zaloPersonalAccountId',
+  zaloPersonalAccountName: 'zaloPersonalAccountName',
+  zaloPersonalLoggedAt: 'zaloPersonalLoggedAt',
+  notifyZaloPersonalOnAssign: 'notifyZaloPersonalOnAssign',
   enableDiscordIntegration: 'enableDiscordIntegration',
   discordClientId: 'discordClientId',
   discordClientSecret: 'discordClientSecret',
@@ -2438,20 +2456,6 @@ export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel,
 
 
 /**
- * Reference to a field of type 'DateTime'
- */
-export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime'>
-    
-
-
-/**
- * Reference to a field of type 'DateTime[]'
- */
-export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime[]'>
-    
-
-
-/**
  * Reference to a field of type 'Int'
  */
 export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
@@ -2462,6 +2466,20 @@ export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'In
  * Reference to a field of type 'Int[]'
  */
 export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
+    
+
+
+/**
+ * Reference to a field of type 'DateTime'
+ */
+export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime'>
+    
+
+
+/**
+ * Reference to a field of type 'DateTime[]'
+ */
+export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime[]'>
     
 
 

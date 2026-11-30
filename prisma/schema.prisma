@@ -14,6 +14,8 @@ model User {
   passwordHash String
   // true khi mật khẩu do Admin khởi tạo/cấp lại — buộc người dùng đổi mật khẩu ở lần đăng nhập kế tiếp
   mustChangePassword Boolean @default(false)
+  isActive           Boolean  @default(true)
+  tokenVersion       Int      @default(1)
   avatarColor  String   @default("#6366f1")
   title        String?
   role         String   @default("MEMBER") // ADMIN | MEMBER | VIEWER
@@ -35,6 +37,7 @@ model User {
   ownedProjects          Project[]          @relation("ProjectOwner")
   memberships            ProjectMember[]
   assignedTasks          Task[]             @relation("TaskAssignee")
+  assignedTickets        CustomerTicket[]   @relation("TicketAssignee")
   createdTasks           Task[]             @relation("TaskCreator")
   comments               Comment[]
   activities             Activity[]
@@ -182,9 +185,11 @@ model Task {
   priority    String    @default("MEDIUM") // LOW | MEDIUM | HIGH | URGENT
   storyPoints Int?
   position    Float     @default(0)
-  assigneeId  String?
-  creatorId   String
-  dueDate     DateTime?
+  assigneeId   String?
+  creatorId    String
+  contactName  String?   @db.VarChar(120)
+  contactPhone String?   @db.VarChar(50)
+  dueDate      DateTime?
   completedAt DateTime?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
@@ -275,7 +280,9 @@ model CustomerTicket {
   title           String
   description     String   @db.Text
   type            String   @default("BUG") // BUG | SUPPORT | INQUIRY | FEATURE_REQ
-  status          String   @default("OPEN") // OPEN | TRIAGED | IN_PROGRESS | RESOLVED | CLOSED | REJECTED
+  // OPEN -> ACKNOWLEDGED -> TRIAGED -> IN_PROGRESS -> CLOSED | CANCELLED (xem src/lib/ticket-status.ts).
+  // RESOLVED / REJECTED cũ được prisma/seed.ts chuyển thành CLOSED / CANCELLED.
+  status          String   @default("OPEN")
   priority        String   @default("MEDIUM") // LOW | MEDIUM | HIGH | URGENT
   customerName    String
   customerEmail   String
@@ -284,19 +291,37 @@ model CustomerTicket {
   environment     String?  @db.Text // Browser, OS, Device, Version
   convertedTaskId String?  @unique
   internalNotes   String?  @db.Text
+  // Mô tả kết quả khi Đóng / Hủy (hiển thị cho khách). Giữ tên cột cũ để không phá dữ liệu.
   resolutionNotes String?  @db.Text
+  // Thời điểm Đóng / Hủy (giữ tên cột cũ, dùng như closedAt)
   resolvedAt      DateTime?
+  // Lý do Đóng / Hủy — giá trị trong TICKET_CLOSE_REASONS / TICKET_CANCEL_REASONS
+  closeReason     String?
+  closedById      String?
+  // Nhân viên mở chi tiết ticket lần đầu (OPEN -> ACKNOWLEDGED)
+  acknowledgedAt   DateTime?
+  acknowledgedById String?
+  // Nhân viên xác nhận mức ưu tiên (mức khách chọn ở portal chỉ là gợi ý)
+  priorityConfirmedAt   DateTime?
+  priorityConfirmedById String?
+  // Lần bắt đầu xử lý (-> IN_PROGRESS) — để stepper biết ticket Đã hủy đã từng được xử lý hay chưa
+  startedAt       DateTime?
+  // Người xử lý: thành viên dự án của ticket có quyền xử lý ticket
+  assigneeId      String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
   project       Project?         @relation(fields: [projectId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   convertedTask Task?            @relation("TaskCustomerTicket", fields: [convertedTaskId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  // Xóa tài khoản -> ticket mất người xử lý (không chặn việc xóa user)
+  assignee      User?            @relation("TicketAssignee", fields: [assigneeId], references: [id], onDelete: SetNull, onUpdate: NoAction)
   comments      TicketComment[]
   attachments   Attachment[]
 
   @@index([status])
   @@index([projectId])
   @@index([createdAt])
+  @@index([assigneeId])
 }
 
 model TicketComment {
@@ -376,6 +401,14 @@ model SystemSetting {
   notifyZaloOnAssign       Boolean   @default(false)
   notifyZaloOnStatusChange Boolean   @default(false)
   notifyZaloOnComment      Boolean   @default(false)
+
+  // Zalo cá nhân (zca-js): đăng nhập bằng QR, gửi tin theo SĐT của member. Credentials được mã hóa AES-GCM, KHÔNG ghi ra data/system-config.json.
+  enableZaloPersonal          Boolean   @default(false)
+  zaloPersonalCredentials     String?   @db.Text
+  zaloPersonalAccountId       String?
+  zaloPersonalAccountName     String?
+  zaloPersonalLoggedAt        DateTime?
+  notifyZaloPersonalOnAssign  Boolean   @default(true)
 
   // Discord Integration Settings (Bot DM cá nhân + Webhook kênh chung)
   enableDiscordIntegration    Boolean @default(false)

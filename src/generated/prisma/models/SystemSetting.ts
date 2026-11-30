@@ -65,6 +65,12 @@ export type SystemSettingMinAggregateOutputType = {
   notifyZaloOnAssign: boolean | null
   notifyZaloOnStatusChange: boolean | null
   notifyZaloOnComment: boolean | null
+  enableZaloPersonal: boolean | null
+  zaloPersonalCredentials: string | null
+  zaloPersonalAccountId: string | null
+  zaloPersonalAccountName: string | null
+  zaloPersonalLoggedAt: Date | null
+  notifyZaloPersonalOnAssign: boolean | null
   enableDiscordIntegration: boolean | null
   discordClientId: string | null
   discordClientSecret: string | null
@@ -111,6 +117,12 @@ export type SystemSettingMaxAggregateOutputType = {
   notifyZaloOnAssign: boolean | null
   notifyZaloOnStatusChange: boolean | null
   notifyZaloOnComment: boolean | null
+  enableZaloPersonal: boolean | null
+  zaloPersonalCredentials: string | null
+  zaloPersonalAccountId: string | null
+  zaloPersonalAccountName: string | null
+  zaloPersonalLoggedAt: Date | null
+  notifyZaloPersonalOnAssign: boolean | null
   enableDiscordIntegration: boolean | null
   discordClientId: string | null
   discordClientSecret: string | null
@@ -157,6 +169,12 @@ export type SystemSettingCountAggregateOutputType = {
   notifyZaloOnAssign: number
   notifyZaloOnStatusChange: number
   notifyZaloOnComment: number
+  enableZaloPersonal: number
+  zaloPersonalCredentials: number
+  zaloPersonalAccountId: number
+  zaloPersonalAccountName: number
+  zaloPersonalLoggedAt: number
+  notifyZaloPersonalOnAssign: number
   enableDiscordIntegration: number
   discordClientId: number
   discordClientSecret: number
@@ -213,6 +231,12 @@ export type SystemSettingMinAggregateInputType = {
   notifyZaloOnAssign?: true
   notifyZaloOnStatusChange?: true
   notifyZaloOnComment?: true
+  enableZaloPersonal?: true
+  zaloPersonalCredentials?: true
+  zaloPersonalAccountId?: true
+  zaloPersonalAccountName?: true
+  zaloPersonalLoggedAt?: true
+  notifyZaloPersonalOnAssign?: true
   enableDiscordIntegration?: true
   discordClientId?: true
   discordClientSecret?: true
@@ -259,6 +283,12 @@ export type SystemSettingMaxAggregateInputType = {
   notifyZaloOnAssign?: true
   notifyZaloOnStatusChange?: true
   notifyZaloOnComment?: true
+  enableZaloPersonal?: true
+  zaloPersonalCredentials?: true
+  zaloPersonalAccountId?: true
+  zaloPersonalAccountName?: true
+  zaloPersonalLoggedAt?: true
+  notifyZaloPersonalOnAssign?: true
   enableDiscordIntegration?: true
   discordClientId?: true
   discordClientSecret?: true
@@ -305,6 +335,12 @@ export type SystemSettingCountAggregateInputType = {
   notifyZaloOnAssign?: true
   notifyZaloOnStatusChange?: true
   notifyZaloOnComment?: true
+  enableZaloPersonal?: true
+  zaloPersonalCredentials?: true
+  zaloPersonalAccountId?: true
+  zaloPersonalAccountName?: true
+  zaloPersonalLoggedAt?: true
+  notifyZaloPersonalOnAssign?: true
   enableDiscordIntegration?: true
   discordClientId?: true
   discordClientSecret?: true
@@ -438,6 +474,12 @@ export type SystemSettingGroupByOutputType = {
   notifyZaloOnAssign: boolean
   notifyZaloOnStatusChange: boolean
   notifyZaloOnComment: boolean
+  enableZaloPersonal: boolean
+  zaloPersonalCredentials: string | null
+  zaloPersonalAccountId: string | null
+  zaloPersonalAccountName: string | null
+  zaloPersonalLoggedAt: Date | null
+  notifyZaloPersonalOnAssign: boolean
   enableDiscordIntegration: boolean
   discordClientId: string | null
   discordClientSecret: string | null
@@ -507,6 +549,12 @@ export type SystemSettingWhereInput = {
   notifyZaloOnAssign?: Prisma.BoolFilter<"SystemSetting"> | boolean
   notifyZaloOnStatusChange?: Prisma.BoolFilter<"SystemSetting"> | boolean
   notifyZaloOnComment?: Prisma.BoolFilter<"SystemSetting"> | boolean
+  enableZaloPersonal?: Prisma.BoolFilter<"SystemSetting"> | boolean
+  zaloPersonalCredentials?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
+  zaloPersonalAccountId?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
+  zaloPersonalAccountName?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
+  zaloPersonalLoggedAt?: Prisma.DateTimeNullableFilter<"SystemSetting"> | Date | string | null
+  notifyZaloPersonalOnAssign?: Prisma.BoolFilter<"SystemSetting"> | boolean
   enableDiscordIntegration?: Prisma.BoolFilter<"SystemSetting"> | boolean
   discordClientId?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
   discordClientSecret?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
@@ -553,6 +601,12 @@ export type SystemSettingOrderByWithRelationInput = {
   notifyZaloOnAssign?: Prisma.SortOrder
   notifyZaloOnStatusChange?: Prisma.SortOrder
   notifyZaloOnComment?: Prisma.SortOrder
+  enableZaloPersonal?: Prisma.SortOrder
+  zaloPersonalCredentials?: Prisma.SortOrderInput | Prisma.SortOrder
+  zaloPersonalAccountId?: Prisma.SortOrderInput | Prisma.SortOrder
+  zaloPersonalAccountName?: Prisma.SortOrderInput | Prisma.SortOrder
+  zaloPersonalLoggedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  notifyZaloPersonalOnAssign?: Prisma.SortOrder
   enableDiscordIntegration?: Prisma.SortOrder
   discordClientId?: Prisma.SortOrderInput | Prisma.SortOrder
   discordClientSecret?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -602,6 +656,12 @@ export type SystemSettingWhereUniqueInput = Prisma.AtLeast<{
   notifyZaloOnAssign?: Prisma.BoolFilter<"SystemSetting"> | boolean
   notifyZaloOnStatusChange?: Prisma.BoolFilter<"SystemSetting"> | boolean
   notifyZaloOnComment?: Prisma.BoolFilter<"SystemSetting"> | boolean
+  enableZaloPersonal?: Prisma.BoolFilter<"SystemSetting"> | boolean
+  zaloPersonalCredentials?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
+  zaloPersonalAccountId?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
+  zaloPersonalAccountName?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
+  zaloPersonalLoggedAt?: Prisma.DateTimeNullableFilter<"SystemSetting"> | Date | string | null
+  notifyZaloPersonalOnAssign?: Prisma.BoolFilter<"SystemSetting"> | boolean
   enableDiscordIntegration?: Prisma.BoolFilter<"SystemSetting"> | boolean
   discordClientId?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
   discordClientSecret?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
@@ -648,6 +708,12 @@ export type SystemSettingOrderByWithAggregationInput = {
   notifyZaloOnAssign?: Prisma.SortOrder
   notifyZaloOnStatusChange?: Prisma.SortOrder
   notifyZaloOnComment?: Prisma.SortOrder
+  enableZaloPersonal?: Prisma.SortOrder
+  zaloPersonalCredentials?: Prisma.SortOrderInput | Prisma.SortOrder
+  zaloPersonalAccountId?: Prisma.SortOrderInput | Prisma.SortOrder
+  zaloPersonalAccountName?: Prisma.SortOrderInput | Prisma.SortOrder
+  zaloPersonalLoggedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  notifyZaloPersonalOnAssign?: Prisma.SortOrder
   enableDiscordIntegration?: Prisma.SortOrder
   discordClientId?: Prisma.SortOrderInput | Prisma.SortOrder
   discordClientSecret?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -702,6 +768,12 @@ export type SystemSettingScalarWhereWithAggregatesInput = {
   notifyZaloOnAssign?: Prisma.BoolWithAggregatesFilter<"SystemSetting"> | boolean
   notifyZaloOnStatusChange?: Prisma.BoolWithAggregatesFilter<"SystemSetting"> | boolean
   notifyZaloOnComment?: Prisma.BoolWithAggregatesFilter<"SystemSetting"> | boolean
+  enableZaloPersonal?: Prisma.BoolWithAggregatesFilter<"SystemSetting"> | boolean
+  zaloPersonalCredentials?: Prisma.StringNullableWithAggregatesFilter<"SystemSetting"> | string | null
+  zaloPersonalAccountId?: Prisma.StringNullableWithAggregatesFilter<"SystemSetting"> | string | null
+  zaloPersonalAccountName?: Prisma.StringNullableWithAggregatesFilter<"SystemSetting"> | string | null
+  zaloPersonalLoggedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"SystemSetting"> | Date | string | null
+  notifyZaloPersonalOnAssign?: Prisma.BoolWithAggregatesFilter<"SystemSetting"> | boolean
   enableDiscordIntegration?: Prisma.BoolWithAggregatesFilter<"SystemSetting"> | boolean
   discordClientId?: Prisma.StringNullableWithAggregatesFilter<"SystemSetting"> | string | null
   discordClientSecret?: Prisma.StringNullableWithAggregatesFilter<"SystemSetting"> | string | null
@@ -748,6 +820,12 @@ export type SystemSettingCreateInput = {
   notifyZaloOnAssign?: boolean
   notifyZaloOnStatusChange?: boolean
   notifyZaloOnComment?: boolean
+  enableZaloPersonal?: boolean
+  zaloPersonalCredentials?: string | null
+  zaloPersonalAccountId?: string | null
+  zaloPersonalAccountName?: string | null
+  zaloPersonalLoggedAt?: Date | string | null
+  notifyZaloPersonalOnAssign?: boolean
   enableDiscordIntegration?: boolean
   discordClientId?: string | null
   discordClientSecret?: string | null
@@ -794,6 +872,12 @@ export type SystemSettingUncheckedCreateInput = {
   notifyZaloOnAssign?: boolean
   notifyZaloOnStatusChange?: boolean
   notifyZaloOnComment?: boolean
+  enableZaloPersonal?: boolean
+  zaloPersonalCredentials?: string | null
+  zaloPersonalAccountId?: string | null
+  zaloPersonalAccountName?: string | null
+  zaloPersonalLoggedAt?: Date | string | null
+  notifyZaloPersonalOnAssign?: boolean
   enableDiscordIntegration?: boolean
   discordClientId?: string | null
   discordClientSecret?: string | null
@@ -840,6 +924,12 @@ export type SystemSettingUpdateInput = {
   notifyZaloOnAssign?: Prisma.BoolFieldUpdateOperationsInput | boolean
   notifyZaloOnStatusChange?: Prisma.BoolFieldUpdateOperationsInput | boolean
   notifyZaloOnComment?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  enableZaloPersonal?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  zaloPersonalCredentials?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  zaloPersonalAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  zaloPersonalAccountName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  zaloPersonalLoggedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  notifyZaloPersonalOnAssign?: Prisma.BoolFieldUpdateOperationsInput | boolean
   enableDiscordIntegration?: Prisma.BoolFieldUpdateOperationsInput | boolean
   discordClientId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discordClientSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -886,6 +976,12 @@ export type SystemSettingUncheckedUpdateInput = {
   notifyZaloOnAssign?: Prisma.BoolFieldUpdateOperationsInput | boolean
   notifyZaloOnStatusChange?: Prisma.BoolFieldUpdateOperationsInput | boolean
   notifyZaloOnComment?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  enableZaloPersonal?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  zaloPersonalCredentials?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  zaloPersonalAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  zaloPersonalAccountName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  zaloPersonalLoggedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  notifyZaloPersonalOnAssign?: Prisma.BoolFieldUpdateOperationsInput | boolean
   enableDiscordIntegration?: Prisma.BoolFieldUpdateOperationsInput | boolean
   discordClientId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discordClientSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -932,6 +1028,12 @@ export type SystemSettingCreateManyInput = {
   notifyZaloOnAssign?: boolean
   notifyZaloOnStatusChange?: boolean
   notifyZaloOnComment?: boolean
+  enableZaloPersonal?: boolean
+  zaloPersonalCredentials?: string | null
+  zaloPersonalAccountId?: string | null
+  zaloPersonalAccountName?: string | null
+  zaloPersonalLoggedAt?: Date | string | null
+  notifyZaloPersonalOnAssign?: boolean
   enableDiscordIntegration?: boolean
   discordClientId?: string | null
   discordClientSecret?: string | null
@@ -978,6 +1080,12 @@ export type SystemSettingUpdateManyMutationInput = {
   notifyZaloOnAssign?: Prisma.BoolFieldUpdateOperationsInput | boolean
   notifyZaloOnStatusChange?: Prisma.BoolFieldUpdateOperationsInput | boolean
   notifyZaloOnComment?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  enableZaloPersonal?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  zaloPersonalCredentials?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  zaloPersonalAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  zaloPersonalAccountName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  zaloPersonalLoggedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  notifyZaloPersonalOnAssign?: Prisma.BoolFieldUpdateOperationsInput | boolean
   enableDiscordIntegration?: Prisma.BoolFieldUpdateOperationsInput | boolean
   discordClientId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discordClientSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1024,6 +1132,12 @@ export type SystemSettingUncheckedUpdateManyInput = {
   notifyZaloOnAssign?: Prisma.BoolFieldUpdateOperationsInput | boolean
   notifyZaloOnStatusChange?: Prisma.BoolFieldUpdateOperationsInput | boolean
   notifyZaloOnComment?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  enableZaloPersonal?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  zaloPersonalCredentials?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  zaloPersonalAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  zaloPersonalAccountName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  zaloPersonalLoggedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  notifyZaloPersonalOnAssign?: Prisma.BoolFieldUpdateOperationsInput | boolean
   enableDiscordIntegration?: Prisma.BoolFieldUpdateOperationsInput | boolean
   discordClientId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discordClientSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1070,6 +1184,12 @@ export type SystemSettingCountOrderByAggregateInput = {
   notifyZaloOnAssign?: Prisma.SortOrder
   notifyZaloOnStatusChange?: Prisma.SortOrder
   notifyZaloOnComment?: Prisma.SortOrder
+  enableZaloPersonal?: Prisma.SortOrder
+  zaloPersonalCredentials?: Prisma.SortOrder
+  zaloPersonalAccountId?: Prisma.SortOrder
+  zaloPersonalAccountName?: Prisma.SortOrder
+  zaloPersonalLoggedAt?: Prisma.SortOrder
+  notifyZaloPersonalOnAssign?: Prisma.SortOrder
   enableDiscordIntegration?: Prisma.SortOrder
   discordClientId?: Prisma.SortOrder
   discordClientSecret?: Prisma.SortOrder
@@ -1120,6 +1240,12 @@ export type SystemSettingMaxOrderByAggregateInput = {
   notifyZaloOnAssign?: Prisma.SortOrder
   notifyZaloOnStatusChange?: Prisma.SortOrder
   notifyZaloOnComment?: Prisma.SortOrder
+  enableZaloPersonal?: Prisma.SortOrder
+  zaloPersonalCredentials?: Prisma.SortOrder
+  zaloPersonalAccountId?: Prisma.SortOrder
+  zaloPersonalAccountName?: Prisma.SortOrder
+  zaloPersonalLoggedAt?: Prisma.SortOrder
+  notifyZaloPersonalOnAssign?: Prisma.SortOrder
   enableDiscordIntegration?: Prisma.SortOrder
   discordClientId?: Prisma.SortOrder
   discordClientSecret?: Prisma.SortOrder
@@ -1166,6 +1292,12 @@ export type SystemSettingMinOrderByAggregateInput = {
   notifyZaloOnAssign?: Prisma.SortOrder
   notifyZaloOnStatusChange?: Prisma.SortOrder
   notifyZaloOnComment?: Prisma.SortOrder
+  enableZaloPersonal?: Prisma.SortOrder
+  zaloPersonalCredentials?: Prisma.SortOrder
+  zaloPersonalAccountId?: Prisma.SortOrder
+  zaloPersonalAccountName?: Prisma.SortOrder
+  zaloPersonalLoggedAt?: Prisma.SortOrder
+  notifyZaloPersonalOnAssign?: Prisma.SortOrder
   enableDiscordIntegration?: Prisma.SortOrder
   discordClientId?: Prisma.SortOrder
   discordClientSecret?: Prisma.SortOrder
@@ -1218,6 +1350,12 @@ export type SystemSettingSelect<ExtArgs extends runtime.Types.Extensions.Interna
   notifyZaloOnAssign?: boolean
   notifyZaloOnStatusChange?: boolean
   notifyZaloOnComment?: boolean
+  enableZaloPersonal?: boolean
+  zaloPersonalCredentials?: boolean
+  zaloPersonalAccountId?: boolean
+  zaloPersonalAccountName?: boolean
+  zaloPersonalLoggedAt?: boolean
+  notifyZaloPersonalOnAssign?: boolean
   enableDiscordIntegration?: boolean
   discordClientId?: boolean
   discordClientSecret?: boolean
@@ -1264,6 +1402,12 @@ export type SystemSettingSelectCreateManyAndReturn<ExtArgs extends runtime.Types
   notifyZaloOnAssign?: boolean
   notifyZaloOnStatusChange?: boolean
   notifyZaloOnComment?: boolean
+  enableZaloPersonal?: boolean
+  zaloPersonalCredentials?: boolean
+  zaloPersonalAccountId?: boolean
+  zaloPersonalAccountName?: boolean
+  zaloPersonalLoggedAt?: boolean
+  notifyZaloPersonalOnAssign?: boolean
   enableDiscordIntegration?: boolean
   discordClientId?: boolean
   discordClientSecret?: boolean
@@ -1310,6 +1454,12 @@ export type SystemSettingSelectUpdateManyAndReturn<ExtArgs extends runtime.Types
   notifyZaloOnAssign?: boolean
   notifyZaloOnStatusChange?: boolean
   notifyZaloOnComment?: boolean
+  enableZaloPersonal?: boolean
+  zaloPersonalCredentials?: boolean
+  zaloPersonalAccountId?: boolean
+  zaloPersonalAccountName?: boolean
+  zaloPersonalLoggedAt?: boolean
+  notifyZaloPersonalOnAssign?: boolean
   enableDiscordIntegration?: boolean
   discordClientId?: boolean
   discordClientSecret?: boolean
@@ -1356,6 +1506,12 @@ export type SystemSettingSelectScalar = {
   notifyZaloOnAssign?: boolean
   notifyZaloOnStatusChange?: boolean
   notifyZaloOnComment?: boolean
+  enableZaloPersonal?: boolean
+  zaloPersonalCredentials?: boolean
+  zaloPersonalAccountId?: boolean
+  zaloPersonalAccountName?: boolean
+  zaloPersonalLoggedAt?: boolean
+  notifyZaloPersonalOnAssign?: boolean
   enableDiscordIntegration?: boolean
   discordClientId?: boolean
   discordClientSecret?: boolean
@@ -1371,7 +1527,7 @@ export type SystemSettingSelectScalar = {
   updatedBy?: boolean
 }
 
-export type SystemSettingOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "smtpHost" | "smtpPort" | "smtpUser" | "smtpPass" | "smtpSecure" | "smtpFrom" | "smtpFromName" | "systemName" | "companyName" | "hotline" | "supportEmail" | "website" | "appUrl" | "notifyOnAssign" | "notifyOnStatusChange" | "notifyOnComment" | "enableRealtimeSse" | "enableZaloIntegration" | "zaloAppId" | "zaloAppSecret" | "zaloOaId" | "zaloOaSecretKey" | "zaloAccessToken" | "zaloRefreshToken" | "zaloTokenExpiresAt" | "zaloZnsTemplateId" | "notifyZaloOnAssign" | "notifyZaloOnStatusChange" | "notifyZaloOnComment" | "enableDiscordIntegration" | "discordClientId" | "discordClientSecret" | "discordBotToken" | "discordWebhookUrl" | "notifyDiscordOnAssign" | "notifyDiscordOnStatusChange" | "notifyDiscordOnComment" | "discordWebhookOnAssign" | "discordWebhookOnStatusChange" | "discordWebhookOnComment" | "updatedAt" | "updatedBy", ExtArgs["result"]["systemSetting"]>
+export type SystemSettingOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "smtpHost" | "smtpPort" | "smtpUser" | "smtpPass" | "smtpSecure" | "smtpFrom" | "smtpFromName" | "systemName" | "companyName" | "hotline" | "supportEmail" | "website" | "appUrl" | "notifyOnAssign" | "notifyOnStatusChange" | "notifyOnComment" | "enableRealtimeSse" | "enableZaloIntegration" | "zaloAppId" | "zaloAppSecret" | "zaloOaId" | "zaloOaSecretKey" | "zaloAccessToken" | "zaloRefreshToken" | "zaloTokenExpiresAt" | "zaloZnsTemplateId" | "notifyZaloOnAssign" | "notifyZaloOnStatusChange" | "notifyZaloOnComment" | "enableZaloPersonal" | "zaloPersonalCredentials" | "zaloPersonalAccountId" | "zaloPersonalAccountName" | "zaloPersonalLoggedAt" | "notifyZaloPersonalOnAssign" | "enableDiscordIntegration" | "discordClientId" | "discordClientSecret" | "discordBotToken" | "discordWebhookUrl" | "notifyDiscordOnAssign" | "notifyDiscordOnStatusChange" | "notifyDiscordOnComment" | "discordWebhookOnAssign" | "discordWebhookOnStatusChange" | "discordWebhookOnComment" | "updatedAt" | "updatedBy", ExtArgs["result"]["systemSetting"]>
 
 export type $SystemSettingPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "SystemSetting"
@@ -1407,6 +1563,12 @@ export type $SystemSettingPayload<ExtArgs extends runtime.Types.Extensions.Inter
     notifyZaloOnAssign: boolean
     notifyZaloOnStatusChange: boolean
     notifyZaloOnComment: boolean
+    enableZaloPersonal: boolean
+    zaloPersonalCredentials: string | null
+    zaloPersonalAccountId: string | null
+    zaloPersonalAccountName: string | null
+    zaloPersonalLoggedAt: Date | null
+    notifyZaloPersonalOnAssign: boolean
     enableDiscordIntegration: boolean
     discordClientId: string | null
     discordClientSecret: string | null
@@ -1873,6 +2035,12 @@ export interface SystemSettingFieldRefs {
   readonly notifyZaloOnAssign: Prisma.FieldRef<"SystemSetting", 'Boolean'>
   readonly notifyZaloOnStatusChange: Prisma.FieldRef<"SystemSetting", 'Boolean'>
   readonly notifyZaloOnComment: Prisma.FieldRef<"SystemSetting", 'Boolean'>
+  readonly enableZaloPersonal: Prisma.FieldRef<"SystemSetting", 'Boolean'>
+  readonly zaloPersonalCredentials: Prisma.FieldRef<"SystemSetting", 'String'>
+  readonly zaloPersonalAccountId: Prisma.FieldRef<"SystemSetting", 'String'>
+  readonly zaloPersonalAccountName: Prisma.FieldRef<"SystemSetting", 'String'>
+  readonly zaloPersonalLoggedAt: Prisma.FieldRef<"SystemSetting", 'DateTime'>
+  readonly notifyZaloPersonalOnAssign: Prisma.FieldRef<"SystemSetting", 'Boolean'>
   readonly enableDiscordIntegration: Prisma.FieldRef<"SystemSetting", 'Boolean'>
   readonly discordClientId: Prisma.FieldRef<"SystemSetting", 'String'>
   readonly discordClientSecret: Prisma.FieldRef<"SystemSetting", 'String'>

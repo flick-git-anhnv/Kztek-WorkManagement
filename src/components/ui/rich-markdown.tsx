@@ -3,6 +3,7 @@
 import React from "react";
 import { AtSign, CheckSquare, Square, ExternalLink, Code as CodeIcon } from "lucide-react";
 import type { MemberDto } from "@/lib/types";
+import { sanitizeHtml } from "@/lib/sanitize";
 
 /**
  * Color map for preset keys and hex values
@@ -54,7 +55,7 @@ export function renderRichInline(
   // 11. @mentions
 
   const inlineRegex =
-    /(\*\*[^*]+?\*\*|__[^_]+?__|<u>[\s\S]+?<\/u>|\+\+[\s\S]+?\+\+|~_[\s\S]+?_~|~~[\s\S]+?~~|<del>[\s\S]+?<\/del>|==[\s\S]+?==|\[color:[^\]]+\][\s\S]+?\[\/color\]|\[bg:[^\]]+\][\s\S]+?\[\/bg\]|\[(?:red|green|blue|amber|orange|purple|gray|pink)\][\s\S]+?\[\/(?:red|green|blue|amber|orange|purple|gray|pink)\]|`[^`]+?`|\[[^\]]+\]\([^)]+\)|(?:\B@[\w\u00C0-\u1EF9]+(?:\s+[\w\u00C0-\u1EF9]+)*)|\*(?:[^*]+?)\*|_(?:[^_]+?)_)/g;
+    /(<br\s*\/?>|\*\*[^*]+?\*\*|__[^_]+?__|<u>[\s\S]+?<\/u>|\+\+[\s\S]+?\+\+|~_[\s\S]+?_~|~~[\s\S]+?~~|<del>[\s\S]+?<\/del>|==[\s\S]+?==|\[color:[^\]]+\][\s\S]+?\[\/color\]|\[bg:[^\]]+\][\s\S]+?\[\/bg\]|\[(?:red|green|blue|amber|orange|purple|gray|pink)\][\s\S]+?\[\/(?:red|green|blue|amber|orange|purple|gray|pink)\]|`[^`]+?`|\[[^\]]+\]\([^)]+\)|(?:\B@[\w\u00C0-\u1EF9]+(?:\s+[\w\u00C0-\u1EF9]+)*)|\*(?:[^*]+?)\*|_(?:[^_]+?)_)/g;
 
   const parts = text.split(inlineRegex);
 
@@ -242,8 +243,21 @@ export function renderRichInline(
       );
     }
 
-    // Normal text
-    return <span key={i}>{part}</span>;
+    // 0. Line break: <br> or <br/>
+    if (/^<br\s*\/?>$/i.test(part)) {
+      return <br key={i} />;
+    }
+
+    // Normal text with entity decoding
+    const decodedText = part
+      .replace(/&nbsp;/g, "\u00A0")
+      .replace(/&gt;/g, ">")
+      .replace(/&lt;/g, "<")
+      .replace(/&amp;/g, "&")
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'");
+
+    return <span key={i}>{decodedText}</span>;
   });
 }
 
@@ -253,16 +267,7 @@ export interface RichMarkdownProps {
   members?: MemberDto[];
 }
 
-function sanitizeHtml(html: string): string {
-  if (!html) return "";
-  return html
-    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, "")
-    .replace(/<iframe\b[^<]*(?:(?!<\/iframe>)<[^<]*)*<\/iframe>/gi, "")
-    .replace(/<object\b[^<]*(?:(?!<\/object>)<[^<]*)*<\/object>/gi, "")
-    .replace(/<embed\b[^<]*(?:(?!<\/embed>)<[^<]*)*<\/embed>/gi, "")
-    .replace(/on\w+\s*=\s*(['"]).*?\1/gi, "")
-    .replace(/href\s*=\s*(['"])javascript:.*?\1/gi, 'href="#"');
-}
+// sanitizeHtml is now imported from @/lib/sanitize
 
 /**
  * Rich Markdown block & inline parser component:
@@ -284,13 +289,13 @@ export function RichMarkdown({
   if (!content || !content.trim()) return null;
 
   // Check if content is HTML from WYSIWYG editor
-  const isHtml = /<(p|strong|em|u|del|span|ol|ul|li|h[1-6]|blockquote|pre|code|div|mark)[\s>]/i.test(content);
+  const isHtml = /<\/?(p|strong|b|em|i|u|del|s|strike|span|ol|ul|li|h[1-6]|blockquote|pre|code|div|mark|br|hr|a|img|table|tbody|thead|tr|th|td)\b[^>]*>/i.test(content) || /&(nbsp|amp|quot|lt|gt|#\d+|#x[0-9a-f]+);/i.test(content);
 
   if (isHtml) {
     const sanitized = sanitizeHtml(content);
     return (
       <div
-        className={`rich-html-content text-xs leading-relaxed text-foreground space-y-1.5 [&_ol]:list-decimal [&_ol]:list-outside [&_ol]:ml-5 [&_ol]:space-y-1 [&_ul]:list-disc [&_ul]:list-outside [&_ul]:ml-5 [&_ul]:space-y-1 [&_blockquote]:border-l-2 [&_blockquote]:border-accent [&_blockquote]:bg-accent/5 [&_blockquote]:pl-3 [&_blockquote]:py-1 [&_blockquote]:italic [&_pre]:bg-surface-3 [&_pre]:p-2.5 [&_pre]:rounded-lg [&_pre]:font-mono [&_pre]:border [&_pre]:border-line [&_h1]:text-base [&_h1]:font-bold [&_h2]:text-sm [&_h2]:font-bold [&_h3]:text-xs [&_h3]:font-bold [&_h3]:text-accent ${className}`}
+        className={`rich-html-content text-xs leading-relaxed text-foreground space-y-1.5 [&_ol]:list-decimal [&_ol]:list-outside [&_ol]:ml-5 [&_ol]:space-y-1 [&_ul]:list-disc [&_ul]:list-outside [&_ul]:ml-5 [&_ul]:space-y-1 [&_blockquote]:border-l-2 [&_blockquote]:border-accent [&_blockquote]:bg-accent/5 [&_blockquote]:pl-3 [&_blockquote]:py-1 [&_blockquote]:italic [&_pre]:bg-surface-3 [&_pre]:p-2.5 [&_pre]:rounded-lg [&_pre]:font-mono [&_pre]:border [&_pre]:border-line [&_h1]:text-base [&_h1]:font-bold [&_h2]:text-sm [&_h2]:font-bold [&_h3]:text-xs [&_h3]:font-bold [&_h3]:text-accent [&_img]:max-w-full [&_img]:h-auto [&_img]:rounded-lg [&_img]:border [&_img]:border-line [&_img]:my-1 ${className}`}
         dangerouslySetInnerHTML={{ __html: sanitized }}
       />
     );

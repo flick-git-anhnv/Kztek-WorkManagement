@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
+import { cn } from "@/lib/utils";
 import { formatDistanceToNow } from "date-fns";
 import { vi } from "date-fns/locale";
 import Link from "next/link";
@@ -25,6 +26,10 @@ import {
   Eye,
   FileText,
   X,
+  User,
+  Phone,
+  Tag,
+  Settings2,
 } from "lucide-react";
 import { STATUSES, PRIORITIES, TASK_TYPES } from "@/lib/constants";
 import { TaskAttachmentGallery } from "./task-attachment-gallery";
@@ -45,6 +50,7 @@ import { Label } from "@/components/ui/label";
 import { Avatar, AvatarFallback, initials } from "@/components/ui/avatar";
 import { AssigneeQuickSelect } from "./assignee-quick-select";
 import { PriorityIcon } from "./priority-icon";
+import { LabelManagerDialog } from "./label-manager-dialog";
 import { TypeIcon } from "./type-icon";
 import { Dialog } from "primereact/dialog";
 import { Dropdown } from "primereact/dropdown";
@@ -55,6 +61,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
+import { isTicketTask } from "@/lib/ticket-status";
 
 export function TaskDialog({
   projectId,
@@ -81,6 +88,7 @@ export function TaskDialog({
   const [comments, setComments] = useState<CommentDto[]>([]);
   const [activity, setActivity] = useState<ActivityDto[]>([]);
   const [newSubtask, setNewSubtask] = useState("");
+  const [subtaskFeedback, setSubtaskFeedback] = useState<string | null>(null);
   const [tab, setTab] = useState<"comments" | "activity">("comments");
   const [saving, setSaving] = useState(false);
 
@@ -98,21 +106,25 @@ export function TaskDialog({
     task?.storyPoints !== null && task?.storyPoints !== undefined ? String(task.storyPoints) : ""
   );
   const [sprintId, setSprintId] = useState<string | null>(task?.sprintId ?? null);
+  const [contactName, setContactName] = useState<string>(task?.contactName ?? "");
+  const [contactPhone, setContactPhone] = useState<string>(task?.contactPhone ?? "");
   const [labelIds, setLabelIds] = useState<string[]>(
     task?.labels ? task.labels.map((tl) => tl.label.id) : []
   );
+  const [labelManagerOpen, setLabelManagerOpen] = useState(false);
 
   const [currentUser, setCurrentUser] = useState<{ id: string; name: string } | null>(null);
   const [linkCopied, setLinkCopied] = useState(false);
   const [isEditingDescription, setIsEditingDescription] = useState(false);
 
   // Sync state whenever task prop updates or dialog opens with a task.
-  // Điều chỉnh state ngay trong lúc render (thay vì useEffect) để form không
-  // hiển thị dữ liệu của task cũ ở lượt render đầu sau khi prop `task` đổi.
+  // Chỉ ghi đè form khi đổi sang task khác (task.id !== prevTask.id) để không
+  // làm mất nội dung đang chỉnh sửa dở khi subtask/comment re-fetch.
   const [prevTask, setPrevTask] = useState(task);
   if (task !== prevTask) {
+    const isDifferentTask = !prevTask || task?.id !== prevTask.id;
     setPrevTask(task);
-    if (task) {
+    if (task && isDifferentTask) {
       setTitle(task.title);
       setDescriptionValue(task.description ?? "");
       setStatus(task.status);
@@ -124,6 +136,8 @@ export function TaskDialog({
         task.storyPoints !== null && task.storyPoints !== undefined ? String(task.storyPoints) : ""
       );
       setSprintId(task.sprintId ?? null);
+      setContactName(task.contactName ?? "");
+      setContactPhone(task.contactPhone ?? "");
       setLabelIds(task.labels ? task.labels.map((tl) => tl.label.id) : []);
     }
   }
@@ -206,6 +220,8 @@ export function TaskDialog({
     (dueDate || "") !== originalDueDate ||
     String(storyPoints).trim() !== originalStoryPoints ||
     (sprintId || null) !== (task.sprintId || null) ||
+    contactName.trim() !== (task.contactName || "").trim() ||
+    contactPhone.trim() !== (task.contactPhone || "").trim() ||
     currentLabelIdsSorted !== originalLabelIdsSorted;
 
   const doneSubtasks = task.subtasks.filter((s) => s.done).length;
@@ -230,6 +246,8 @@ export function TaskDialog({
         dueDate: dueDate || null,
         storyPoints: storyPoints === "" ? null : Number(storyPoints),
         sprintId: sprintId || null,
+        contactName: contactName.trim() || null,
+        contactPhone: contactPhone.trim() || null,
         labelIds,
       };
 
@@ -300,28 +318,37 @@ export function TaskDialog({
       body: JSON.stringify({ title: subtaskTitle }),
     });
     if (res.ok) {
+      setSubtaskFeedback("Đã lưu việc con ✓");
+      setTimeout(() => setSubtaskFeedback(null), 2500);
       onChanged();
     }
   }
 
   async function toggleSubtask(subtaskId: string, done: boolean) {
     try {
-      await fetch(`/api/projects/${projectId}/tasks/${taskId}/subtasks/${subtaskId}`, {
+      const res = await fetch(`/api/projects/${projectId}/tasks/${taskId}/subtasks/${subtaskId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ done: !done }),
       });
-      onChanged();
+      if (res.ok) {
+        setSubtaskFeedback("Đã cập nhật việc con ✓");
+        setTimeout(() => setSubtaskFeedback(null), 2500);
+        onChanged();
+      }
     } catch (err) {
       console.error("Lỗi cập nhật subtask:", err);
     }
   }
 
   return (
+    <>
     <Dialog
       visible={true}
       onHide={onClose}
       closable={true}
+      dismissableMask={true}
+      closeOnEscape={true}
       className="w-[96vw] max-w-5xl p-0 overflow-hidden border border-line bg-surface shadow-2xl rounded-2xl flex flex-col h-[90vh] max-h-[90vh]"
       contentClassName="p-0 overflow-hidden flex flex-col h-full bg-surface"
       header={null}
@@ -495,7 +522,7 @@ export function TaskDialog({
               )}
             />
 
-            {title.startsWith("[TK-") && (
+            {isTicketTask({ title, customerTicket: task?.customerTicket }) && (
               <span className="text-[10px] font-mono font-bold text-accent bg-accent/15 border border-accent/30 rounded-full px-2 py-0.5">
                 Ticket KH
               </span>
@@ -509,7 +536,7 @@ export function TaskDialog({
           <div className="flex flex-col min-w-0 h-full overflow-hidden bg-surface">
             <div className="flex-1 min-h-0 p-3 sm:p-3.5 flex flex-col gap-2.5 overflow-y-auto no-scrollbar">
               {/* Customer Ticket Origin Banner */}
-              {(title.startsWith("[TK-") || descriptionValue.includes("🎫 Nguồn: Báo lỗi từ khách hàng")) && (
+              {(isTicketTask({ title, customerTicket: task?.customerTicket }) || descriptionValue.includes("🎫 Nguồn: Báo lỗi từ khách hàng")) && (
                 <div className="shrink-0 p-2 rounded-lg border border-accent/40 bg-accent/10 flex items-center justify-between gap-2 text-xs text-accent">
                   <div className="flex items-center gap-2">
                     <LifeBuoy className="w-3.5 h-3.5 text-accent shrink-0" />
@@ -518,7 +545,13 @@ export function TaskDialog({
                     </span>
                   </div>
                   <Link
-                    href={`/projects/${projectId}/tickets`}
+                    href={
+                      task?.customerTicket?.id
+                        ? `/tickets?ticketId=${task.customerTicket.id}`
+                        : `/tickets?projectId=${projectId}`
+                    }
+                    // Không prefetch: mở /tickets?ticketId= sẽ tự "tiếp nhận" ticket phía server
+                    prefetch={false}
                     className="text-xs font-bold text-accent hover:underline flex items-center gap-1 shrink-0"
                   >
                     <span>Mở Hộp Thư Ticket</span>
@@ -582,7 +615,7 @@ export function TaskDialog({
                 ) : (
                   <div
                     onClick={() => setIsEditingDescription(true)}
-                    className="p-2 rounded-md bg-surface-2 border border-line hover:border-line-strong transition-all max-h-[100px] overflow-y-auto no-scrollbar cursor-pointer group relative text-xs"
+                    className="p-2.5 sm:p-3 rounded-xl bg-surface-2/70 border border-line hover:border-line-strong transition-all min-h-[64px] max-h-[220px] overflow-y-auto cursor-pointer group relative text-xs"
                   >
                     {descriptionValue?.trim() ? (
                       <RichMarkdown content={descriptionValue} members={members} />
@@ -596,13 +629,25 @@ export function TaskDialog({
               {/* 2. Danh sách việc con (Checklist) */}
               <div className="shrink-0 space-y-1.5 rounded-xl border border-line bg-surface p-2.5 sm:p-3 shadow-xs">
                 <div className="flex items-center justify-between">
-                  <Label className="text-[11.5px] font-bold text-foreground flex items-center gap-1.5">
-                    <CheckSquare className="h-3.5 w-3.5 text-accent" />
-                    Danh sách việc con (Checklist)
-                  </Label>
-                  <span className="text-[11px] font-bold text-muted font-mono">
-                    {doneSubtasks}/{task.subtasks.length}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <Label className="text-[11.5px] font-bold text-foreground flex items-center gap-1.5">
+                      <CheckSquare className="h-3.5 w-3.5 text-accent" />
+                      Danh sách việc con (Checklist)
+                    </Label>
+                    <span className="text-[9px] text-emerald-600 dark:text-emerald-400 font-semibold bg-emerald-500/10 px-1.5 py-0.2 rounded border border-emerald-500/20">
+                      Tự động lưu
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {subtaskFeedback && (
+                      <span className="text-[10px] font-bold text-emerald-500 animate-fade-in flex items-center gap-1">
+                        {subtaskFeedback}
+                      </span>
+                    )}
+                    <span className="text-[11px] font-bold text-muted font-mono">
+                      {doneSubtasks}/{task.subtasks.length}
+                    </span>
+                  </div>
                 </div>
                 {task.subtasks.length > 0 && (
                   <div className="h-1 w-full rounded-full bg-surface-2 overflow-hidden border border-line">
@@ -637,9 +682,9 @@ export function TaskDialog({
                     placeholder="Thêm mục việc con mới..."
                     value={newSubtask}
                     onChange={(e) => setNewSubtask(e.target.value)}
-                    className="h-7.5 text-xs bg-surface rounded-lg"
+                    className="h-8.5 text-xs bg-surface rounded-xl"
                   />
-                  <Button type="submit" size="sm" variant="secondary" className="h-7.5 text-xs font-semibold px-2.5 rounded-lg">
+                  <Button type="submit" size="sm" variant="secondary" className="h-8.5 text-xs font-semibold px-3 rounded-xl">
                     <Plus className="h-3.5 w-3.5 mr-0.5" /> Thêm
                   </Button>
                 </form>
@@ -765,7 +810,7 @@ export function TaskDialog({
                   <Input
                     type="date"
                     value={dueDate ?? ""}
-                    className={`h-7.5 text-xs bg-surface-2 px-2.5 w-full ${isOverdue ? "text-accent font-bold border-accent/40" : ""}`}
+                    className={`h-8.5 text-xs bg-surface-2 px-3 w-full rounded-xl ${isOverdue ? "text-accent font-bold border-accent/40" : ""}`}
                     onChange={(e) => setDueDate(e.target.value || null)}
                   />
                 </div>
@@ -774,9 +819,36 @@ export function TaskDialog({
                   <Input
                     type="number"
                     value={storyPoints}
-                    className="h-7.5 text-xs bg-surface-2 font-mono px-2.5 w-full"
+                    className="h-8.5 text-xs bg-surface-2 font-mono px-3 w-full rounded-xl"
                     placeholder="Chưa ước lượng (—)"
                     onChange={(e) => setStoryPoints(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              {/* Người liên hệ & SĐT (Tùy chọn) */}
+              <div className="rounded-lg border border-line bg-surface p-2.5 space-y-2">
+                <div className="text-[10px] font-extrabold uppercase tracking-wider text-muted flex items-center gap-1.5">
+                  <User className="h-3 w-3 text-accent" /> Người liên hệ &amp; SĐT
+                </div>
+                <div className="space-y-0.5">
+                  <Label className="text-[10.5px] font-semibold text-muted">Họ tên người liên hệ</Label>
+                  <Input
+                    type="text"
+                    value={contactName}
+                    placeholder="VD: Anh Nam, Khách hàng..."
+                    className="h-8.5 text-xs bg-surface-2 px-3 w-full rounded-xl"
+                    onChange={(e) => setContactName(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-0.5">
+                  <Label className="text-[10.5px] font-semibold text-muted">Số điện thoại liên hệ</Label>
+                  <Input
+                    type="text"
+                    value={contactPhone}
+                    placeholder="VD: 0912 345 678"
+                    className="h-8.5 text-xs bg-surface-2 font-mono px-3 w-full rounded-xl"
+                    onChange={(e) => setContactPhone(e.target.value)}
                   />
                 </div>
               </div>
@@ -798,7 +870,7 @@ export function TaskDialog({
                   ]}
                   onChange={(e) => setSprintId(e.value === "none" ? null : e.value)}
                   panelClassName="border border-line bg-surface rounded-xl shadow-2xl p-1 text-xs min-w-[240px]"
-                  className="h-7.5 w-full text-xs bg-surface-2 border border-line rounded-lg"
+                  className="h-8.5 w-full text-xs bg-surface-2 border border-line rounded-xl"
                   valueTemplate={(opt) => {
                     const s = sprints.find((x) => x.id === (opt?.value || sprintId));
                     if (!s || (opt?.value === "none" || sprintId === "none" || !sprintId)) {
@@ -845,10 +917,24 @@ export function TaskDialog({
                 />
               </div>
 
-              {/* Nhãn phân loại */}
-              <div className="rounded-lg border border-line bg-surface p-2.5 space-y-1">
-                <div className="text-[10px] font-extrabold uppercase tracking-wider text-muted">Nhãn phân loại</div>
-                <div className="flex flex-wrap gap-1">
+              {/* Nhãn phân loại (Đồng bộ kích thước chuẩn, nhãn chọn cực nổi bật) */}
+              <div className="rounded-lg border border-line bg-surface p-2.5 space-y-2">
+                <div className="flex items-center justify-between">
+                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-muted flex items-center gap-1.5">
+                    <Tag className="h-3 w-3 text-accent" />
+                    <span>Nhãn phân loại</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setLabelManagerOpen(true)}
+                    className="text-[10.5px] font-semibold text-muted hover:text-accent transition-colors flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-surface-2 cursor-pointer"
+                    title="Quản lý danh sách nhãn dự án"
+                  >
+                    <Settings2 className="h-3 w-3" />
+                    <span>Quản lý</span>
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
                   {labels.map((l) => {
                     const isSelected = labelIds.includes(l.id);
                     return (
@@ -856,16 +942,28 @@ export function TaskDialog({
                         key={l.id}
                         type="button"
                         onClick={() => setLabelIds((prev) => isSelected ? prev.filter((id) => id !== l.id) : [...prev, l.id])}
-                        className="rounded-full px-2 py-0.5 text-[10px] font-bold cursor-pointer transition-all flex items-center gap-1"
-                        style={{ backgroundColor: isSelected ? l.color : `${l.color}15`, color: isSelected ? "#fff" : l.color, border: `1px solid ${l.color}40` }}
+                        className={cn(
+                          "h-6.5 px-2.5 rounded-full text-[11px] font-semibold transition-all cursor-pointer inline-flex items-center gap-1.5 select-none",
+                          isSelected
+                            ? "shadow-sm ring-2 ring-accent/30 font-bold text-white border-transparent"
+                            : "bg-surface-2 border border-line text-muted hover:text-foreground hover:border-line-strong hover:bg-surface-3"
+                        )}
+                        style={{
+                          backgroundColor: isSelected ? l.color : undefined,
+                          borderColor: isSelected ? l.color : undefined,
+                        }}
                       >
-                        {isSelected && <Check className="h-2.5 w-2.5" />}
-                        {l.name}
+                        {isSelected ? (
+                          <Check className="h-3 w-3 stroke-[3]" />
+                        ) : (
+                          <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: l.color }} />
+                        )}
+                        <span>{l.name}</span>
                       </button>
                     );
                   })}
                   {labels.length === 0 && (
-                    <span className="text-[11px] text-muted">Dự án chưa có nhãn nào</span>
+                    <span className="text-[11px] text-muted italic">Dự án chưa có nhãn nào. Bấm &quot;Quản lý&quot; để thêm.</span>
                   )}
                 </div>
               </div>
@@ -886,5 +984,16 @@ export function TaskDialog({
         </div>
       </div>
     </Dialog>
+
+      {task && (
+        <LabelManagerDialog
+          projectId={task.projectId}
+          labels={labels}
+          open={labelManagerOpen}
+          onOpenChange={setLabelManagerOpen}
+          onLabelsChanged={onChanged}
+        />
+      )}
+    </>
   );
 }

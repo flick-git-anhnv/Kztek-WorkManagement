@@ -1,111 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
-import fs from "node:fs/promises";
-import path from "node:path";
-import crypto from "node:crypto";
+import { checkRateLimit, createRateLimitResponse, getClientIp } from "@/lib/rate-limit";
+import { handleFileUpload } from "@/lib/upload-handler";
 
-const UPLOAD_DIR = path.join(process.cwd(), "public", "uploads");
-
-// 25MB for images/documents, 100MB for video captures
-const MAX_IMAGE_SIZE = 25 * 1024 * 1024;
-const MAX_VIDEO_SIZE = 100 * 1024 * 1024;
-
-function getFileType(mimeType: string, extension: string): "image" | "video" | "document" | "other" {
-  if (mimeType.startsWith("image/") || /\.(jpg|jpeg|png|gif|webp|svg|bmp|ico)$/i.test(extension)) {
-    return "image";
-  }
-  if (mimeType.startsWith("video/") || /\.(mp4|webm|mov|avi|mkv|wmv|flv|m4v)$/i.test(extension)) {
-    return "video";
-  }
-  if (
-    mimeType.includes("pdf") ||
-    mimeType.includes("document") ||
-    mimeType.includes("sheet") ||
-    mimeType.includes("presentation") ||
-    mimeType.includes("text") ||
-    mimeType.includes("zip") ||
-    /\.(pdf|doc|docx|xls|xlsx|ppt|pptx|txt|log|csv|json|zip|rar|7z)$/i.test(extension)
-  ) {
-    return "document";
-  }
-  return "other";
-}
-
+// POST /api/upload -> Nhân viên đã đăng nhập tải tệp lên (khách hàng portal dùng /api/tickets/public/upload)
 export async function POST(req: NextRequest) {
   try {
-    // Optional user: allow public customers to upload error evidence without logging in
-    const user = await getSessionUser();
+    // 1. Kiểm tra Rate Limit: 20 requests / phút / IP
+    const clientIp = getClientIp(req);
+    const rl = checkRateLimit(`upload:${clientIp}`, { maxRequests: 20, windowMs: 60 * 1000 });
+    if (!rl.success) {
+      return createRateLimitResponse("Bạn đã tải lên quá nhiều tệp trong thời gian ngắn. Vui lòng thử lại sau 1 phút.", rl);
+    }
+
+    // 2. Bắt buộc kiểm tra Authentication (G0-4)
+    const user = await getSessionUser(req);
+    if (!user) {
+      return NextResponse.json({ error: "Yêu cầu đăng nhập để tải lên tệp tin" }, { status: 401 });
+    }
 
     const formData = await req.formData();
-    
-    // Support both "files", "file" and "attachments" keys in FormData
-    const files = [
-      ...(formData.getAll("files") as File[]),
-      ...(formData.getAll("file") as File[]),
-      ...(formData.getAll("attachments") as File[]),
-    ];
-
-    if (!files || files.length === 0) {
-      return NextResponse.json({ error: "Không tìm thấy tệp để tải lên" }, { status: 400 });
-    }
-
-    // Ensure uploads directory exists
-    await fs.mkdir(UPLOAD_DIR, { recursive: true });
-
-    const uploadedResults = [];
-
-    for (const file of files) {
-      if (!(file instanceof File) || file.size === 0) continue;
-
-      const originalName = file.name || "upload";
-      const ext = path.extname(originalName).toLowerCase();
-      const fileType = getFileType(file.type || "", ext);
-      const maxSize = fileType === "video" ? MAX_VIDEO_SIZE : MAX_IMAGE_SIZE;
-
-      if (file.size > maxSize) {
-        return NextResponse.json(
-          {
-            error: `Tệp "${originalName}" vượt quá dung lượng tối đa cho phép (${
-              fileType === "video" ? "100MB cho video" : "25MB cho ảnh/tài liệu"
-            })`,
-          },
-          { status: 400 }
-        );
-      }
-
-      const randomSuffix = crypto.randomBytes(8).toString("hex");
-      const sanitizedBaseName = path
-        .basename(originalName, ext)
-        .replace(/[^a-zA-Z0-9_\-\.]/g, "_")
-        .slice(0, 50);
-
-      const savedFileName = `${Date.now()}-${randomSuffix}-${sanitizedBaseName}${ext}`;
-      const filePath = path.join(UPLOAD_DIR, savedFileName);
-
-      const buffer = Buffer.from(await file.arrayBuffer());
-      await fs.writeFile(filePath, buffer);
-
-      const fileUrl = `/uploads/${savedFileName}`;
-
-      uploadedResults.push({
-        fileName: originalName,
-        savedFileName,
-        fileUrl,
-        fileType,
-        fileSize: file.size,
-        mimeType: file.type || "application/octet-stream",
-        uploadedBy: user ? user.name : "Khách hàng (Portal)",
-      });
-    }
-
-    if (uploadedResults.length === 0) {
-      return NextResponse.json({ error: "Không có tệp hợp lệ nào được tải lên" }, { status: 400 });
-    }
-
-    return NextResponse.json({
-      success: true,
-      files: uploadedResults,
-    });
+    return await handleFileUpload(formData, { uploadedBy: user.name || user.email });
   } catch (error) {
     console.error("Lỗi khi upload file:", error);
     return NextResponse.json({ error: "Lỗi hệ thống khi tải lên tệp" }, { status: 500 });
