@@ -58,3 +58,4 @@ scripts/english-scan-results.json
 [Oo]bj/
 *.user
 .vs/
+docker-compose.dev.yml
