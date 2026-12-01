@@ -39,7 +39,7 @@ Mở rộng và chuẩn hóa vòng đời công việc trên toàn hệ thống 
 | 1.3 | Thiết kế UI/UX mockup & user flow (dropdown/badge "Hủy", dialog/form lý do hủy bắt buộc, bộ lọc xem việc đã hủy, control nhập/sửa `startDate`/`startedAt` trong Task Detail) | ui-ux-designer | ✅ | `steps/STEP-1.3-ui-ux-design.md` | 2026-12-01 10:59 |
 | 1.4 | Đánh giá nguồn lực, xác nhận priority P1 & phân bổ thực thi | engineering-manager | ✅ | `steps/STEP-1.4-resource-estimate.md` | 2026-12-01 11:01 |
 | 1.5 | Lập kế hoạch sprint, timeline & task board theo dõi | project-manager | ✅ | `steps/STEP-1.5-sprint-plan.md` | 2026-12-01 11:04 |
-| 1.6 | Viết Technical Design Doc (Prisma schema `CANCELLED`/`cancelReason`/`cancelledAt`/`startDate`/`startedAt`, API validation & auto-fill logic, công thức Overdue/KPI, UI state, SWR cache invalidation) & chia task | tech-lead | ⬜ | `steps/STEP-1.6-tech-design.md` | - |
+| 1.6 | Viết Technical Design Doc (Prisma schema `CANCELLED`/`cancelReason`/`cancelledAt`/`startDate`/`startedAt`, API validation & auto-fill logic, công thức Overdue/KPI, UI state, SWR cache invalidation) & chia task | tech-lead | ✅ | `steps/STEP-1.6-tech-design.md` | 2026-12-01 11:12 |
 
 ### Phase 2: Triển khai & Review
 | # | Bước | Agent | Status | Step file | Hoàn thành lúc |

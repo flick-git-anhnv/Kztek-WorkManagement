@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant U as User (Board / TaskDialog / MyWork)
+    participant API as PATCH Task API + Helper
+    participant SSE as SSE Bus (/stream)
+    participant SWR as tab-cache.ts
+
+    U->>API: PATCH status / startedAt / cancelReason
+    API-->>U: 200 OK { task (có startedAt / cancelledAt từ server) }
+    U->>U: Sync startDateLocal & state từ response.task (không bịa giờ)
+    U->>SWR: invalidateTaskRelatedCaches(projectId)
+    API->>SSE: publish(projectId, TASK_CHANGED)
+    SSE-->>U: Revalidate các tab/client đang mở

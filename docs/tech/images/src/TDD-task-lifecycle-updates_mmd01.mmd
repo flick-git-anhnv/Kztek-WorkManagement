@@ -1,0 +1,8 @@
+flowchart TD
+    R1["PATCH /api/tasks/[taskId]"] --> PA["executeTaskPatch (task-activity.ts)"]
+    R2["PATCH /api/projects/[projectId]/tasks/[taskId]"] --> PA
+    R3["POST /api/projects/[projectId]/tasks"] --> LC["resolveTaskLifecycleTransition (task-lifecycle.ts)"]
+    PA --> LC
+    LC -->|"Validation fail"| E400["HTTP 400 Bad Request"]
+    LC -->|"Valid transition"| DB[("PostgreSQL Task + Activity")]
+    DB --> BUS["publish TASK_CHANGED / TASK_CREATED + NotificationQueue"]
