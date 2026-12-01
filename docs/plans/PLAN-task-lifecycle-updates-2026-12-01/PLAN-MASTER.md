@@ -50,7 +50,7 @@ Mở rộng và chuẩn hóa vòng đời công việc trên toàn hệ thống 
 ### Phase 3: UX-UI Reflection, Kiểm thử & Deploy
 | # | Bước | Agent | Status | Step file | Hoàn thành lúc |
 |---|------|-------|--------|-----------|-----------------|
-| 3.1 | UX-UI Reflection: chạy app thật, chụp screenshot các màn hình thay đổi (Task Detail dropdown "Hủy" + modal lý do hủy + trường ngày bắt đầu thực hiện, Kanban ẩn mặc định/lọc, MyWork/Reports/Dashboard), phản biện 4 trục R1–R4 & re-review | ux-ui-reflection | ⬜ | `steps/STEP-3.1-ux-ui-reflection.md` | - |
+| 3.1 | UX-UI Reflection: chạy app thật, chụp screenshot các màn hình thay đổi (Task Detail dropdown "Hủy" + modal lý do hủy + trường ngày bắt đầu thực hiện, Kanban ẩn mặc định/lọc, MyWork/Reports/Dashboard), phản biện 4 trục R1–R4 & re-review | ux-ui-reflection | ✅ | `steps/STEP-3.1-ux-ui-reflection.md` | 2026-12-01 11:51 |
 | 3.2 | Thực thi test plan trên app thật (chạy ứng dụng thực tế): verify chuyển "Hủy" bắt buộc lý do, Kanban ẩn mặc định & lọc xem lại, loại trừ Overdue/KPI, nhập tay & auto-fill `startDate`/`startedAt` khi sang `IN_PROGRESS` không ghi đè giá trị cũ, regression test | qa-engineer | ⬜ | `steps/STEP-3.2-qa-testing.md` | - |
 | 3.3 | QA Sign-off chất lượng, xác nhận không còn lỗi P0/P1 | qa-lead | ⬜ | `steps/STEP-3.3-qa-signoff.md` | - |
 | 3.4 | Deploy lên staging (bao gồm migration DB an toàn) & verify smoke test | devops-engineer | ⬜ | `steps/STEP-3.4-deploy-staging.md` | - |
