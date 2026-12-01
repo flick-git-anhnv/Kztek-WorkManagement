@@ -6,7 +6,7 @@ import { publish } from "@/lib/bus";
 import { canCreateTask } from "@/lib/permissions";
 import { notifyTaskAssigned } from "@/lib/notifications";
 import { checkUserPermission } from "@/lib/permissions-server";
-import { TASK_INCLUDE } from "@/lib/task-activity";
+import { TASK_INCLUDE, requireAuthUser } from "@/lib/task-activity";
 import {
   TASK_STATUS_VALUES,
   parseOptionalDateInput,
@@ -103,7 +103,9 @@ export async function POST(
   { params }: { params: Promise<{ projectId: string }> }
 ) {
   try {
-    const user = await requireUser(req);
+    const auth = await requireAuthUser(req);
+    if (!auth.ok) return auth.response;
+    const { user } = auth;
     const { projectId } = await params;
 
     const permCheck = await checkUserPermission(user.id, "tasks.create", projectId, user.role);

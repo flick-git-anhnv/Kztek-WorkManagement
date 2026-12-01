@@ -45,7 +45,7 @@ Mở rộng và chuẩn hóa vòng đời công việc trên toàn hệ thống 
 | # | Bước | Agent | Status | Step file | Hoàn thành lúc |
 |---|------|-------|--------|-----------|-----------------|
 | 2.1 | Triển khai Prisma migration, API validation (`cancelReason` bắt buộc, auto-fill `startDate`/`startedAt` không ghi đè), logic loại trừ `CANCELLED` khỏi Overdue/KPI, UI Task Detail/Kanban/MyWork/Reports/Dashboard, chạy `/verify-pr` & cập nhật `CODE-GRAPH.md` + PDF | senior-developer | ✅ | `steps/STEP-2.1-implement-feature.md` | 2026-12-01 11:39 |
-| 2.2 | Code review PR & chạy `security-audit-stride` (kiểm tra DB schema migration, validation `cancelReason` & `startDate`/`startedAt`, authorization chuyển trạng thái), quyết định merge | tech-lead | ⬜ | `steps/STEP-2.2-code-review-security.md` | - |
+| 2.2 | Code review PR & chạy `security-audit-stride` (kiểm tra DB schema migration, validation `cancelReason` & `startDate`/`startedAt`, authorization chuyển trạng thái), quyết định merge | tech-lead | ✅ | `steps/STEP-2.2-code-review-security.md` | 2026-12-01 11:42 |
 
 ### Phase 3: UX-UI Reflection, Kiểm thử & Deploy
 | # | Bước | Agent | Status | Step file | Hoàn thành lúc |

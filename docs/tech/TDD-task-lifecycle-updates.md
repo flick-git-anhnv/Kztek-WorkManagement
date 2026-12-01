@@ -348,13 +348,35 @@ export function invalidateTaskRelatedCaches(
 
 ## 10. Code Review & Security Checklist (Cổng Bước 2.2)
 
-- [ ] **AC Coverage:** Đạt 100% `US-01` → `US-05` và `EC-01` → `EC-11`?
-- [ ] **Single Source of Truth:** Cả 3 API routes (`PATCH /tasks/[taskId]`, `PATCH /projects/[id]/tasks/[taskId]`, `POST /projects/[id]/tasks`) đều gọi chung `resolveTaskLifecycleTransition` trong `src/lib/task-lifecycle.ts`?
-- [ ] **Security & Authorization (`security-audit-stride`):**
-  - Tài khoản `VIEWER` bị chặn `403` khi hủy/khôi phục task hoặc sửa `startedAt` ở cả API lẫn UI?
-  - Không có lỗ hổng XSS khi hiển thị `cancelReason` (React escape tự động, không dùng `dangerouslySetInnerHTML`)?
-  - Validation `cancelReason` (3–1000 ký tự sau `.trim()`) và parse ngày hợp lệ thực thi chặt ở server (không tin tưởng chỉ validation phía client)?
-  - Không có IDOR cross-project trên `PATCH`/`POST`?
-- [ ] **KPI & Chia 0:** Đủ 6 cụm (`dashboard`, `reports`, `my-work`, `me/stats`, `sprints`, `board`) + `admin/projects` loại trừ `CANCELLED` và không sinh `NaN` khi mẫu số = 0?
-- [ ] **UX/CSS/Cache:** Pill `Đã hủy` chữ trắng trên Light Theme, `Reports` `BACKLOG = #94a3b8`, kéo thả Kanban không tự bịa `startedAt` client, SWR invalidation phủ đủ các tab?
-- [ ] **Migration Safety:** Tất cả cột DB mới đều nullable, có snapshot/backup trước migrate trên Staging & Production?
+- [x] **AC Coverage:** Đạt 100% `US-01` → `US-05` và `EC-01` → `EC-11`.
+- [x] **Single Source of Truth:** Cả 3 API routes (`PATCH /tasks/[taskId]`, `PATCH /projects/[id]/tasks/[taskId]`, `POST /projects/[id]/tasks`) đều gọi chung `resolveTaskLifecycleTransition` trong `src/lib/task-lifecycle.ts`.
+- [x] **Security & Authorization (`security-audit-stride`):**
+  - Tài khoản `VIEWER` bị chặn `403` khi hủy/khôi phục task hoặc sửa `startedAt` ở cả API (`requireProjectTaskAccess` / `checkUserPermission`) lẫn UI (`canEdit` trên `TaskDialog`, `isReadOnlyTask` trên `BoardView`).
+  - Không có lỗ hổng XSS khi hiển thị `cancelReason` (React escape tự động, không dùng `dangerouslySetInnerHTML`).
+  - Validation `cancelReason` (3–1000 ký tự sau `.trim()`) và parse ngày hợp lệ thực thi chặt ở server (`resolveTaskLifecycleTransition`, `parseOptionalDateInput`, `TASK_UPDATE_SCHEMA`).
+  - Không có IDOR cross-project trên `PATCH`/`POST` (`prisma.task.findFirst({ where: { id: taskId, projectId } })`).
+  - Đã fix A07 Auth Failure trong `POST /api/projects/[projectId]/tasks`: chuyển `requireUser(req)` trong `try/catch` sang `requireAuthUser(req)` để trả chuẩn `401` JSON thay vì `500` khi chưa đăng nhập.
+- [x] **KPI & Chia 0:** Đủ 6 cụm (`dashboard`, `reports`, `my-work`, `me/stats`, `sprints`, `board`) + `admin/projects` loại trừ `CANCELLED` và không sinh `NaN` khi mẫu số = 0.
+- [x] **UX/CSS/Cache:** Pill `Đã hủy` chữ trắng trên Light Theme, `Reports` `BACKLOG = #94a3b8`, kéo thả Kanban không tự bịa `startedAt` client, SWR invalidation phủ đủ các tab (`invalidateTaskRelatedCaches`).
+- [x] **Migration Safety:** Tất cả cột DB mới đều nullable, có snapshot/backup trước migrate trên Staging & Production.
+
+### Kết quả Security Audit (`security-audit-stride`) — Bước 2.2 (2026-12-01)
+- **OWASP Top 10 (9/10 Pass, 1 N-A):**
+  - A01 Broken Access Control: **PASS** (`requireProjectTaskAccess` chặn `VIEWER` 403 + chống IDOR cross-project; `checkUserPermission` chặn `VIEWER` tạo task).
+  - A02 Cryptographic Failures: **PASS** (không lưu secret/PII plaintext mới).
+  - A03 Injection: **PASS** (Prisma parameterized queries; migration SQL tĩnh `ADD COLUMN IF NOT EXISTS`; React JSX auto-escape `cancelReason`).
+  - A04 Insecure Design: **PASS** (logic `CANCELLED`/`startedAt` tập trung 1 nguồn sự thật tại `resolveTaskLifecycleTransition`).
+  - A05 Security Misconfiguration: **PASS** (không mở CORS/debug mới).
+  - A06 Vulnerable Components: **N-A** (không thêm dependency mới).
+  - A07 Auth Failures: **PASS** (sau khi sửa `POST /api/projects/[projectId]/tasks` dùng `requireAuthUser(req)` trả `401` thay vì `500` khi thiếu session).
+  - A08 Data Integrity Failures: **PASS** (Zod schema + `parseOptionalDateInput` + `validateCancelReason` kiểm soát chặt server-side).
+  - A09 Logging Failures: **PASS** (`Activity` log ghi đầy đủ actor/hành động hủy/khôi phục/`startedAt`, không log secret).
+  - A10 SSRF: **N-A** (không phát sinh outbound request mới).
+- **STRIDE (Áp dụng cho luồng `CANCELLED` & `startedAt`):**
+  - Spoofing: **PASS** (`requireAuthUser` xác thực JWT/Cookie + `tokenVersion`).
+  - Tampering: **PASS** (server-side validation 3–1000 ký tự, `VIEWER` không thể sửa `startedAt`/`cancelReason`).
+  - Repudiation: **PASS** (`Activity` table ghi nhận đầy đủ `actorId`, timestamp, lý do hủy, thay đổi `startedAt`).
+  - Information Disclosure: **PASS** (lỗi trả message chuẩn tiếng Việt, không lộ stacktrace ra client).
+  - Denial of Service: **PASS** (giới hạn `cancelReason` ≤ 1000 ký tự ở domain helper, Zod ≤ 2000).
+  - Elevation of Privilege: **PASS** (`VIEWER` bị chặn 403 ở cả `PATCH` và `POST`).
+- **Quyết định:** ✅ **Đủ điều kiện merge / chuyển tiếp Bước 3.1 (UX-UI Reflection)** (Two-Eyes Principle — Tech Lead L3).
