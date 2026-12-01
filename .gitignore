@@ -59,6 +59,7 @@ scripts/english-scan-results.json
 [Oo]bj/
 *.user
 .vs/
+docker-compose.dev.yml
 
 # database backups (du lieu sao luu CSDL, khong commit dump)
 /backups/*
