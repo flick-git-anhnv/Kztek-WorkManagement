@@ -441,6 +441,7 @@ export default function ProjectDashboardPage() {
               <span className="text-xl font-black text-emerald-600 leading-none">{summary.completionRate}%</span>
               <span className="text-[10px] text-muted font-medium">
                 {summary.doneTasks}/{summary.totalTasks} việc
+                {summary.cancelledTasks ? ` (${summary.cancelledTasks} hủy)` : ""}
               </span>
             </div>
             <div className="mt-1.5 h-1 w-full bg-surface-2 rounded-full overflow-hidden">

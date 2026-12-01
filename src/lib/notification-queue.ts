@@ -1,4 +1,5 @@
 ﻿import { prisma } from "@/lib/prisma";
+import { statusMeta } from "@/lib/constants";
 import { publish } from "@/lib/bus";
 import { getAppBaseUrl, getSystemConfig } from "@/lib/system-config";
 import {
@@ -333,7 +334,7 @@ class NotificationQueue {
       for (const recipient of recipientsToNotify.values()) {
         const pref = await getUserNotificationPreference(recipient.id);
         const notifyTitle = "Trạng thái công việc thay đổi";
-        const notifyMessage = `${actor.name} đã chuyển ${project.key}-${task.number} sang ${job.newStatus}`;
+        const notifyMessage = `${actor.name} đã chuyển ${project.key}-${task.number} sang ${statusMeta(job.newStatus).label}`;
 
         if (isChannelEnabledForEvent(pref, "inApp", "STATUS_CHANGED")) {
           await prisma.notification.create({
@@ -392,7 +393,7 @@ class NotificationQueue {
           { name: "Dự án", value: `${project.name} (${project.key})`, inline: true },
           { name: "Công việc", value: `${project.key}-${task.number}`, inline: true },
           { name: "Người thực hiện", value: actor.name, inline: true },
-          { name: "Trạng thái", value: `${job.oldStatus} → ${job.newStatus}`, inline: true },
+          { name: "Trạng thái", value: `${statusMeta(job.oldStatus).label} → ${statusMeta(job.newStatus).label}`, inline: true },
         ],
       });
 

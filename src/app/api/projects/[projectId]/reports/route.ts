@@ -47,6 +47,7 @@ export async function GET(
 
   const now = new Date();
   const openStatuses = ["BACKLOG", "TODO", "IN_PROGRESS", "IN_REVIEW"];
+  const effectiveTasks = tasks.filter((t) => t.status !== "CANCELLED");
 
   // ---- Burndown của sprint ACTIVE (hoặc sprint gần nhất có ngày) ----
   const activeSprint =
@@ -57,7 +58,7 @@ export async function GET(
   let burndownSprint = null as null | { id: string; name: string; totalPoints: number };
 
   if (activeSprint?.startDate && activeSprint?.endDate) {
-    const sprintTasks = tasks.filter((t) => t.sprintId === activeSprint.id);
+    const sprintTasks = effectiveTasks.filter((t) => t.sprintId === activeSprint.id);
     const totalPoints = sprintTasks.reduce((sum, t) => sum + (t.storyPoints ?? 0), 0);
     const start = new Date(activeSprint.startDate);
     const end = new Date(activeSprint.endDate);
@@ -92,7 +93,7 @@ export async function GET(
   const velocity = sprints
     .filter((s) => s.startDate)
     .map((s) => {
-      const sprintTasks = tasks.filter((t) => t.sprintId === s.id);
+      const sprintTasks = effectiveTasks.filter((t) => t.sprintId === s.id);
       const committed = sprintTasks.reduce((sum, t) => sum + (t.storyPoints ?? 0), 0);
       const completed = sprintTasks
         .filter((t) => t.status === "DONE")
@@ -122,7 +123,9 @@ export async function GET(
 
   // ---- BÁO CÁO CHI TIẾT THEO TỪNG TÀI KHOẢN (ACCOUNT-LEVEL ANALYTICS) ----
   const accountReports = members.map((m) => {
-    const myTasks = tasks.filter((t) => t.assigneeId === m.user.id);
+    const allMyTasks = tasks.filter((t) => t.assigneeId === m.user.id);
+    const myTasks = allMyTasks.filter((t) => t.status !== "CANCELLED");
+    const cancelledTasks = allMyTasks.filter((t) => t.status === "CANCELLED");
     const doneTasks = myTasks.filter((t) => t.status === "DONE");
     const inProgressTasks = myTasks.filter((t) => t.status === "IN_PROGRESS");
     const inReviewTasks = myTasks.filter((t) => t.status === "IN_REVIEW");
@@ -154,6 +157,7 @@ export async function GET(
       IN_PROGRESS: inProgressTasks.length,
       IN_REVIEW: inReviewTasks.length,
       DONE: doneTasks.length,
+      CANCELLED: cancelledTasks.length,
     };
 
     return {
@@ -202,24 +206,25 @@ export async function GET(
   });
 
   // ---- Tổng quan toàn dự án ----
-  const allOverdue = tasks.filter((t) => {
+  const allOverdue = effectiveTasks.filter((t) => {
     if (t.status === "DONE" || !t.dueDate) return false;
     return new Date(t.dueDate).getTime() < now.getTime();
   });
 
   const summary = {
-    total: tasks.length,
-    done: tasks.filter((t) => t.status === "DONE").length,
-    inProgress: tasks.filter((t) => t.status === "IN_PROGRESS").length,
-    inReview: tasks.filter((t) => t.status === "IN_REVIEW").length,
-    todo: tasks.filter((t) => t.status === "TODO").length,
-    backlog: tasks.filter((t) => t.status === "BACKLOG").length,
+    total: effectiveTasks.length,
+    done: effectiveTasks.filter((t) => t.status === "DONE").length,
+    inProgress: effectiveTasks.filter((t) => t.status === "IN_PROGRESS").length,
+    inReview: effectiveTasks.filter((t) => t.status === "IN_REVIEW").length,
+    todo: effectiveTasks.filter((t) => t.status === "TODO").length,
+    backlog: effectiveTasks.filter((t) => t.status === "BACKLOG").length,
+    cancelled: tasks.length - effectiveTasks.length,
     overdue: allOverdue.length,
-    totalPoints: tasks.reduce((sum, t) => sum + (t.storyPoints ?? 0), 0),
-    donePoints: tasks
+    totalPoints: effectiveTasks.reduce((sum, t) => sum + (t.storyPoints ?? 0), 0),
+    donePoints: effectiveTasks
       .filter((t) => t.status === "DONE")
       .reduce((sum, t) => sum + (t.storyPoints ?? 0), 0),
-    openPoints: tasks
+    openPoints: effectiveTasks
       .filter((t) => openStatuses.includes(t.status))
       .reduce((sum, t) => sum + (t.storyPoints ?? 0), 0),
   };

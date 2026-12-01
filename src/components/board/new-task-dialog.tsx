@@ -19,8 +19,12 @@ import {
   Rocket,
   User,
   Phone,
+  Clock,
+  Calendar,
+  AlertTriangle,
 } from "lucide-react";
-import { STATUSES, PRIORITIES, TASK_TYPES } from "@/lib/constants";
+import { BOARD_COLUMN_STATUSES, PRIORITIES, TASK_TYPES } from "@/lib/constants";
+import { invalidateTaskRelatedCaches } from "@/lib/tab-cache";
 import type { LabelDto, MemberDto, SprintDto } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,6 +38,12 @@ import { AssigneeQuickSelect } from "./assignee-quick-select";
 import { TypeIcon } from "./type-icon";
 import { PriorityIcon } from "./priority-icon";
 import { LabelManagerDialog } from "./label-manager-dialog";
+
+function getNowLocalDatetimeInput(): string {
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
 
 export function NewTaskDialog({
   projectId,
@@ -66,6 +76,8 @@ export function NewTaskDialog({
   const [sprintId, setSprintId] = useState(defaultSprintId || "");
   const [contactName, setContactName] = useState("");
   const [contactPhone, setContactPhone] = useState("");
+  const [startDateLocal, setStartDateLocal] = useState("");
+  const [dueDate, setDueDate] = useState("");
   const [labelIds, setLabelIds] = useState<string[]>([]);
   const [labelManagerOpen, setLabelManagerOpen] = useState(false);
   const [subtasks, setSubtasks] = useState<string[]>([]);
@@ -94,6 +106,8 @@ export function NewTaskDialog({
     setSprintId("");
     setContactName("");
     setContactPhone("");
+    setStartDateLocal("");
+    setDueDate("");
     setLabelIds([]);
     setSubtasks([]);
     setNewSubtask("");
@@ -160,6 +174,8 @@ export function NewTaskDialog({
           sprintId: sprintId || undefined,
           contactName: contactName.trim() || undefined,
           contactPhone: contactPhone.trim() || undefined,
+          startedAt: startDateLocal ? new Date(startDateLocal).toISOString() : undefined,
+          dueDate: dueDate || undefined,
           labelIds,
           subtasks: subtasks.map((st) => ({ title: st })),
           attachments: attachments.map((att) => ({
@@ -178,6 +194,7 @@ export function NewTaskDialog({
         return;
       }
 
+      invalidateTaskRelatedCaches(projectId);
       onOpenChange(false);
       onCreated();
     } catch {
@@ -345,12 +362,12 @@ export function NewTaskDialog({
               <Label className="text-xs font-semibold text-muted">Trạng thái</Label>
               <Dropdown
                 value={status}
-                options={STATUSES.map((s) => ({ label: s.label, value: s.id, color: s.color }))}
+                options={BOARD_COLUMN_STATUSES.map((s) => ({ label: s.label, value: s.id, color: s.color }))}
                 onChange={(e) => setStatus(e.value)}
                 panelClassName="border border-line bg-surface rounded-xl shadow-2xl p-1 text-xs min-w-[200px]"
                 className="h-8 w-full text-xs bg-surface-2 border border-line rounded-lg hover:border-line-strong transition-colors"
                 valueTemplate={(opt) => {
-                  const s = STATUSES.find((x) => x.id === (opt?.value || status));
+                  const s = BOARD_COLUMN_STATUSES.find((x) => x.id === (opt?.value || status)) ?? BOARD_COLUMN_STATUSES[1];
                   return (
                     <div className="flex items-center gap-1.5 font-semibold text-foreground truncate">
                       <span className="h-2 w-2 rounded-full shrink-0 shadow-2xs" style={{ backgroundColor: s?.color || "#94a3b8" }} />
@@ -492,7 +509,83 @@ export function NewTaskDialog({
             </div>
           </div>
 
+          {/* Ngày bắt đầu thực hiện & Hạn chót hoàn thành */}
+          <div className="space-y-1.5 pt-1 border-t border-line/40">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold text-muted flex items-center gap-1.5">
+                  <Clock className="h-3.5 w-3.5 text-accent" />
+                  Ngày bắt đầu thực hiện
+                </Label>
+                <div className="flex items-center gap-1.5">
+                  <Input
+                    type="datetime-local"
+                    value={startDateLocal}
+                    onChange={(e) => setStartDateLocal(e.target.value)}
+                    className="text-xs h-8 bg-surface-2 flex-1 min-w-0"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setStartDateLocal(getNowLocalDatetimeInput())}
+                    title="Đặt thời điểm bắt đầu là hiện tại"
+                    className="h-8 px-2 rounded-lg border border-line bg-surface-2 hover:bg-surface-3 text-[11px] font-semibold text-foreground inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                  >
+                    <Clock className="h-3 w-3 text-accent" />
+                    Now
+                  </button>
+                  {startDateLocal && (
+                    <button
+                      type="button"
+                      onClick={() => setStartDateLocal("")}
+                      title="Xóa ngày bắt đầu về trống"
+                      className="h-8 w-8 rounded-lg border border-line bg-surface-2 hover:bg-rose-500/10 hover:border-rose-500/30 text-muted hover:text-rose-500 inline-flex items-center justify-center shrink-0 cursor-pointer"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+                {status === "IN_PROGRESS" && !startDateLocal && (
+                  <p className="text-[10.5px] text-muted">
+                    Để trống sẽ tự động ghi nhận thời điểm hiện tại khi tạo.
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold text-muted flex items-center gap-1.5">
+                  <Calendar className="h-3.5 w-3.5 text-accent" />
+                  Hạn chót hoàn thành
+                </Label>
+                <div className="flex items-center gap-1.5">
+                  <Input
+                    type="date"
+                    value={dueDate}
+                    onChange={(e) => setDueDate(e.target.value)}
+                    className="text-xs h-8 bg-surface-2 flex-1 min-w-0"
+                  />
+                  {dueDate && (
+                    <button
+                      type="button"
+                      onClick={() => setDueDate("")}
+                      title="Xóa hạn chót"
+                      className="h-8 w-8 rounded-lg border border-line bg-surface-2 hover:bg-rose-500/10 hover:border-rose-500/30 text-muted hover:text-rose-500 inline-flex items-center justify-center shrink-0 cursor-pointer"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+            {startDateLocal && dueDate && startDateLocal.slice(0, 10) > dueDate && (
+              <div className="flex items-center gap-2 rounded-lg border border-amber-500/35 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-700">
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+                <span>Lưu ý: Ngày bắt đầu thực hiện đang lớn hơn Hạn chót hoàn thành.</span>
+              </div>
+            )}
+          </div>
+
           {/* Người liên hệ & Số điện thoại (Tùy chọn) */}
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 border-t border-line/40">
             <div className="space-y-1">
               <Label className="text-xs font-semibold text-muted flex items-center gap-1.5">

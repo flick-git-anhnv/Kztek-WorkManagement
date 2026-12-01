@@ -128,7 +128,8 @@ const STATUS_COLORS: Record<string, string> = {
   IN_REVIEW: "#8b5cf6",
   IN_PROGRESS: "#3b82f6",
   TODO: "#f59e0b",
-  BACKLOG: "#64748b",
+  BACKLOG: "#94a3b8",
+  CANCELLED: "#64748b",
 };
 
 const tooltipStyle = {

@@ -6,14 +6,12 @@ import { publish } from "@/lib/bus";
 import { canCreateTask } from "@/lib/permissions";
 import { notifyTaskAssigned } from "@/lib/notifications";
 import { checkUserPermission } from "@/lib/permissions-server";
-
-const taskInclude = {
-  assignee: { select: { id: true, name: true, avatarColor: true } },
-  labels: { include: { label: true } },
-  subtasks: true,
-  attachments: true,
-  _count: { select: { comments: true } },
-} as const;
+import { TASK_INCLUDE } from "@/lib/task-activity";
+import {
+  TASK_STATUS_VALUES,
+  parseOptionalDateInput,
+  resolveTaskLifecycleTransition,
+} from "@/lib/task-lifecycle";
 
 export async function GET(
   _req: NextRequest,
@@ -31,7 +29,7 @@ export async function GET(
     prisma.project.findUnique({ where: { id: projectId } }),
     prisma.task.findMany({
       where: { projectId },
-      include: taskInclude,
+      include: TASK_INCLUDE,
       orderBy: { position: "asc" },
     }),
     prisma.sprint.findMany({ where: { projectId }, orderBy: { createdAt: "asc" } }),
@@ -69,13 +67,16 @@ const createTaskSchema = z.object({
   title: z.string().min(1).max(200),
   description: z.string().max(5000).optional(),
   type: z.enum(["TASK", "STORY", "BUG", "EPIC"]).default("TASK"),
-  status: z.enum(["BACKLOG", "TODO", "IN_PROGRESS", "IN_REVIEW", "DONE"]).default("TODO"),
+  status: z.enum(TASK_STATUS_VALUES).default("TODO"),
   priority: z.enum(["LOW", "MEDIUM", "HIGH", "URGENT"]).default("MEDIUM"),
   storyPoints: z.number().int().min(0).max(100).nullable().optional(),
   assigneeId: z.string().nullable().optional(),
   sprintId: z.string().nullable().optional(),
   contactName: z.string().nullable().optional(),
   contactPhone: z.string().nullable().optional(),
+  cancelReason: z.string().max(2000).nullable().optional(),
+  startedAt: z.string().nullable().optional(),
+  startDate: z.string().nullable().optional(),
   dueDate: z.string().nullable().optional(),
   labelIds: z.array(z.string()).optional(),
   subtasks: z
@@ -102,7 +103,7 @@ export async function POST(
   { params }: { params: Promise<{ projectId: string }> }
 ) {
   try {
-    const user = await requireUser();
+    const user = await requireUser(req);
     const { projectId } = await params;
 
     const permCheck = await checkUserPermission(user.id, "tasks.create", projectId, user.role);
@@ -113,9 +114,41 @@ export async function POST(
     const body = await req.json().catch(() => null);
     const parsed = createTaskSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ error: "Dữ liệu task không hợp lệ" }, { status: 400 });
+      return NextResponse.json({ error: parsed.error.issues[0]?.message || "Dữ liệu task không hợp lệ" }, { status: 400 });
     }
     const d = parsed.data;
+
+    const rawStartedAt = d.startedAt !== undefined ? d.startedAt : d.startDate;
+    const parsedStartedAt = parseOptionalDateInput(rawStartedAt, "Ngày bắt đầu thực hiện");
+    if (!parsedStartedAt.ok) {
+      return NextResponse.json({ error: parsedStartedAt.error }, { status: 400 });
+    }
+    const parsedDueDate = parseOptionalDateInput(d.dueDate, "Ngày hạn chót");
+    if (!parsedDueDate.ok) {
+      return NextResponse.json({ error: parsedDueDate.error }, { status: 400 });
+    }
+
+    const lifecycle = resolveTaskLifecycleTransition({
+      mode: "CREATE",
+      currentStatus: null,
+      currentStartedAt: null,
+      currentCancelledAt: null,
+      currentCancelReason: null,
+      currentCompletedAt: null,
+      nextStatus: d.status,
+      nextStartedAt: parsedStartedAt.value,
+      nextCancelReason: d.cancelReason,
+    });
+    if (!lifecycle.ok) {
+      return NextResponse.json({ error: lifecycle.error }, { status: lifecycle.status });
+    }
+
+    const createdDetail =
+      lifecycle.status === "CANCELLED"
+        ? `đã tạo task ở trạng thái Đã hủy (Lý do: ${lifecycle.cancelReason})`
+        : lifecycle.autoFilledStartedAt
+          ? "đã tạo task này (tự động ghi nhận ngày bắt đầu thực hiện)"
+          : "đã tạo task này";
 
     // Đảm bảo tính nguyên tử (Atomic) khi sinh Task.number và vị trí (position)
     // Bọc trong transaction có retry tối đa 10 lần nếu gặp xung đột mã P2002 khi có nhiều tác vụ đồng thời (G0-6)
@@ -133,7 +166,7 @@ export async function POST(
               select: { number: true },
             }),
             tx.task.aggregate({
-              where: { projectId, status: d.status },
+              where: { projectId, status: lifecycle.status },
               _max: { position: true },
             }),
           ]);
@@ -148,7 +181,7 @@ export async function POST(
               title: d.title,
               description: d.description,
               type: d.type,
-              status: d.status,
+              status: lifecycle.status,
               priority: d.priority,
               storyPoints: d.storyPoints ?? null,
               assigneeId: d.assigneeId,
@@ -156,9 +189,12 @@ export async function POST(
               contactName: d.contactName ?? null,
               contactPhone: d.contactPhone ?? null,
               sprintId: d.sprintId,
-              dueDate: d.dueDate ? new Date(d.dueDate) : null,
+              dueDate: parsedDueDate.value ?? null,
+              startedAt: lifecycle.startedAt,
               position: nextPosition,
-              completedAt: d.status === "DONE" ? new Date() : null,
+              completedAt: lifecycle.completedAt,
+              cancelledAt: lifecycle.cancelledAt,
+              cancelReason: lifecycle.cancelReason,
               labels: d.labelIds?.length
                 ? { create: d.labelIds.map((labelId) => ({ labelId })) }
                 : undefined,
@@ -182,9 +218,9 @@ export async function POST(
                     })),
                   }
                 : undefined,
-              activity: { create: { actorId: user.id, action: "CREATED", detail: "đã tạo task này" } },
+              activity: { create: { actorId: user.id, action: "CREATED", detail: createdDetail } },
             },
-            include: taskInclude,
+            include: TASK_INCLUDE,
           });
         });
         break; // Thành công -> thoát retry

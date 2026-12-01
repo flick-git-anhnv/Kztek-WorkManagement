@@ -52,9 +52,12 @@ export type TaskDto = {
   contactName?: string | null;
   contactPhone?: string | null;
   dueDate: string | null;
+  startedAt?: string | null;
   notionUrl?: string | null;
   notionPageId?: string | null;
   completedAt: string | null;
+  cancelledAt?: string | null;
+  cancelReason?: string | null;
   createdAt: string;
   updatedAt: string;
   assignee: UserLite | null;
@@ -122,6 +125,7 @@ export type ProjectDashboardData = {
     inReviewTasks: number;
     todoTasks: number;
     backlogTasks: number;
+    cancelledTasks?: number;
     overdueTasks: number;
     urgentTasks: number;
     completionRate: number;
@@ -212,9 +216,22 @@ export type CommentDto = {
   author: UserLite;
 };
 
+export type TaskActivityAction =
+  | "CREATED"
+  | "STATUS_CHANGED"
+  | "ASSIGNED"
+  | "UPDATED"
+  | "SUBTASK_ADDED"
+  | "SUBTASK_COMPLETED"
+  | "SUBTASK_REOPENED"
+  | "SUBTASK_DELETED"
+  | "ATTACHMENT_ADDED"
+  | "ATTACHMENT_REMOVED"
+  | "COMMENTED";
+
 export type ActivityDto = {
   id: string;
-  action?: string;
+  action?: TaskActivityAction | (string & {});
   detail?: string | null;
   content?: string;
   createdAt: string;

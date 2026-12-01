@@ -944,6 +944,14 @@ input.p-inputtext::placeholder, textarea.p-inputtextarea::placeholder, .p-passwo
   color: rgba(255, 255, 255, 0.85) !important;
 }
 
+[data-theme="light"] .p-dropdown.p-dropdown-status .p-dropdown-label,
+[data-theme="light"] .p-dropdown.p-dropdown-status .p-dropdown-label.p-inputtext {
+  color: #ffffff !important;
+}
+[data-theme="light"] .p-dropdown.p-dropdown-status .p-dropdown-trigger {
+  color: rgba(255, 255, 255, 0.85) !important;
+}
+
 /* --- Sidebar / Drawer --- */
 .p-sidebar {
   background: #111520 !important;

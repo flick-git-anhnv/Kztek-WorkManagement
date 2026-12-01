@@ -104,12 +104,15 @@ export async function GET() {
   let inProgressCount = 0;
   let inReviewCount = 0;
   let doneCount = 0;
+  let cancelledCount = 0;
   let overdueCount = 0;
   let dueTodayCount = 0;
 
   for (const t of tasks) {
     if (t.status === "DONE") {
       doneCount++;
+    } else if (t.status === "CANCELLED") {
+      cancelledCount++;
     } else {
       if (t.status === "IN_PROGRESS") inProgressCount++;
       else if (t.status === "IN_REVIEW") inReviewCount++;
@@ -130,7 +133,8 @@ export async function GET() {
     isAdmin,
     projects,
     stats: {
-      total: tasks.length,
+      total: tasks.length - cancelledCount,
+      cancelled: cancelledCount,
       todo: todoCount,
       inProgress: inProgressCount,
       inReview: inReviewCount,

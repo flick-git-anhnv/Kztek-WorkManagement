@@ -33,7 +33,12 @@ function TaskCardComponent({
   const subtasks = task.subtasks ?? [];
   const labels = task.labels ?? [];
   const doneSubtasks = subtasks.filter((s) => s.done).length;
-  const isOverdue = task.dueDate && task.status !== "DONE" && new Date(task.dueDate) < new Date();
+  const isOverdue = Boolean(
+    task.dueDate &&
+      task.status !== "DONE" &&
+      task.status !== "CANCELLED" &&
+      new Date(task.dueDate) < new Date()
+  );
   const subtaskProgress = subtasks.length > 0 ? (doneSubtasks / subtasks.length) * 100 : 0;
   const isTicket = task.title.startsWith("[TK-");
 
@@ -222,6 +227,9 @@ export const TaskCard = memo(TaskCardComponent, (prev, next) => {
     prev.task.priority === next.task.priority &&
     prev.task.position === next.task.position &&
     prev.task.dueDate === next.task.dueDate &&
+    prev.task.startedAt === next.task.startedAt &&
+    prev.task.cancelledAt === next.task.cancelledAt &&
+    prev.task.cancelReason === next.task.cancelReason &&
     prev.task.storyPoints === next.task.storyPoints &&
     prev.task.assigneeId === next.task.assigneeId &&
     prev.task.contactName === next.task.contactName &&

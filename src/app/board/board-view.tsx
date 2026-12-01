@@ -36,8 +36,12 @@ import {
   Sparkles,
   X,
   FolderKanban,
+  Ban,
+  CheckCircle2,
 } from "lucide-react";
-import { STATUSES, PRIORITIES, TASK_TYPES } from "@/lib/constants";
+import { BOARD_COLUMN_STATUSES, TASK_STATUSES, PRIORITIES, TASK_TYPES } from "@/lib/constants";
+import { invalidateTaskRelatedCaches } from "@/lib/tab-cache";
+import { formatCancelledAtVi } from "@/lib/date-input";
 import type { MemberDto, MultiBoardData, TaskDto, TaskProjectTag } from "@/lib/types";
 import { canCreateTask, isViewer } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
@@ -210,9 +214,9 @@ export function BoardView({
     const container = boardContainerRef.current;
     if (!container) return;
     const currentScrollLeft = container.scrollLeft;
-    let closestId: string = STATUSES[0].id;
+    let closestId: string = BOARD_COLUMN_STATUSES[0].id;
     let minDiff = Infinity;
-    for (const s of STATUSES) {
+    for (const s of BOARD_COLUMN_STATUSES) {
       const colEl = document.getElementById(`board-col-${s.id}`);
       if (colEl) {
         const target = colEl.offsetLeft - container.offsetLeft - 12;
@@ -273,6 +277,14 @@ export function BoardView({
   }
 
   const boardApiUrl = `/api/board?projects=${encodeURIComponent(projectsParam)}`;
+  const [autoFillToast, setAutoFillToast] = useState<string | null>(null);
+  const autoFillToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (autoFillToastTimerRef.current) clearTimeout(autoFillToastTimerRef.current);
+    };
+  }, []);
 
   const fetchBoard = useCallback(async (): Promise<MultiBoardData> => {
     const headers: Record<string, string> = {};
@@ -410,6 +422,9 @@ export function BoardView({
         // Notion Hub gắn với 1 dự án -> chỉ mở khi Board đang xem đúng 1 dự án
         e.preventDefault();
         setNotionOpen(true);
+      } else if (e.altKey && (e.key === "h" || e.key === "H")) {
+        e.preventDefault();
+        setStatusFilter((prev) => (prev === "CANCELLED" ? "ALL" : "CANCELLED"));
       }
     }
     window.addEventListener("keydown", handleKeyDown);
@@ -480,11 +495,13 @@ export function BoardView({
   const deferredSearch = useDeferredValue(search);
 
   // Filter & Sort Calculation
-  const tasksByStatus = useMemo(() => {
+  const { tasksByStatus, cancelledTasks, totalCancelledCount } = useMemo(() => {
     const map: Record<string, TaskDto[]> = {};
-    for (const s of STATUSES) map[s.id] = [];
-    if (!data) return map;
+    for (const s of BOARD_COLUMN_STATUSES) map[s.id] = [];
+    const cancelled: TaskDto[] = [];
+    if (!data) return { tasksByStatus: map, cancelledTasks: cancelled, totalCancelledCount: 0 };
 
+    const totalCancelled = data.tasks.filter((t) => t.status === "CANCELLED").length;
     const q = deferredSearch.trim().toLowerCase();
     const now = new Date();
     const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -497,7 +514,8 @@ export function BoardView({
         const matchKey = `${projectKey}-${t.number}`.toLowerCase().includes(q);
         const matchTitle = t.title.toLowerCase().includes(q);
         const matchDesc = t.description?.toLowerCase().includes(q);
-        if (!matchKey && !matchTitle && !matchDesc) return false;
+        const matchReason = t.cancelReason?.toLowerCase().includes(q);
+        if (!matchKey && !matchTitle && !matchDesc && !matchReason) return false;
       }
 
       if (sprintFilter !== "ALL") {
@@ -505,7 +523,11 @@ export function BoardView({
         if (sprintFilter !== "NONE" && t.sprintId !== sprintFilter) return false;
       }
 
-      if (statusFilter !== "ALL" && t.status !== statusFilter) return false;
+      if (statusFilter === "ALL") {
+        if (t.status === "CANCELLED") return false;
+      } else if (t.status !== statusFilter) {
+        return false;
+      }
 
       if (assigneeFilter !== "ALL") {
         if (assigneeFilter === "UNASSIGNED" && t.assigneeId) return false;
@@ -528,7 +550,7 @@ export function BoardView({
           if (d < startOfToday || d > endOfWeek) return false;
         }
         if (timeFilter === "OVERDUE") {
-          if (!t.dueDate || t.status === "DONE") return false;
+          if (!t.dueDate || t.status === "DONE" || t.status === "CANCELLED") return false;
           const d = new Date(t.dueDate);
           if (d >= startOfToday) return false;
         }
@@ -538,10 +560,14 @@ export function BoardView({
     });
 
     for (const t of filtered) {
-      (map[t.status] ??= []).push(t);
+      if (t.status === "CANCELLED") {
+        cancelled.push(t);
+      } else {
+        (map[t.status] ??= []).push(t);
+      }
     }
 
-    for (const s of STATUSES) {
+    for (const s of BOARD_COLUMN_STATUSES) {
       map[s.id]?.sort((a, b) => {
         let cmp = 0;
         if (sortBy === "PRIORITY") {
@@ -563,7 +589,13 @@ export function BoardView({
       });
     }
 
-    return map;
+    cancelled.sort((a, b) => {
+      const ta = new Date(a.cancelledAt || a.updatedAt).getTime();
+      const tb = new Date(b.cancelledAt || b.updatedAt).getTime();
+      return tb - ta;
+    });
+
+    return { tasksByStatus: map, cancelledTasks: cancelled, totalCancelledCount: totalCancelled };
   }, [data, projectById, deferredSearch, sprintFilter, statusFilter, assigneeFilter, priorityFilter, timeFilter, typeFilter, sortBy, sortOrder]);
 
   const activeFilterCount = useMemo(() => {
@@ -647,7 +679,7 @@ export function BoardView({
 
     const targetStatus = overTaskItem
       ? overTaskItem.status
-      : STATUSES.some((s) => s.id === overId)
+      : BOARD_COLUMN_STATUSES.some((s) => s.id === overId)
       ? overId
       : null;
 
@@ -685,7 +717,7 @@ export function BoardView({
     const overTask = data.tasks.find((t) => t.id === overId);
     const newStatus = overTask
       ? overTask.status
-      : STATUSES.some((s) => s.id === overId)
+      : BOARD_COLUMN_STATUSES.some((s) => s.id === overId)
       ? overId
       : null;
     if (!newStatus) return;
@@ -729,7 +761,27 @@ export function BoardView({
         credentials: "same-origin",
         body: JSON.stringify({ status: newStatus, position: newPosition }),
       });
-      if (!res.ok) loadBoard();
+      if (!res.ok) {
+        loadBoard();
+      } else {
+        const json = await res.json().catch(() => null);
+        const serverTask = json?.task as TaskDto | undefined;
+        if (serverTask) {
+          setData((prev) => {
+            if (!prev) return prev;
+            return {
+              ...prev,
+              tasks: prev.tasks.map((t) => (t.id === taskId ? serverTask : t)),
+            };
+          });
+          if (!task.startedAt && serverTask.startedAt && newStatus === "IN_PROGRESS") {
+            setAutoFillToast(`Đã tự động ghi nhận Ngày bắt đầu thực hiện cho #${task.number}`);
+            if (autoFillToastTimerRef.current) clearTimeout(autoFillToastTimerRef.current);
+            autoFillToastTimerRef.current = setTimeout(() => setAutoFillToast(null), 3000);
+          }
+        }
+        invalidateTaskRelatedCaches(task.projectId, { keepKey: boardApiUrl });
+      }
     } catch (err) {
       console.error("Lỗi cập nhật task:", err);
       loadBoard();
@@ -962,7 +1014,7 @@ export function BoardView({
             value={statusFilter}
             options={[
               { label: "Trạng thái", value: "ALL" },
-              ...STATUSES.map((s) => ({ label: s.label, value: s.id })),
+              ...TASK_STATUSES.map((s) => ({ label: s.label, value: s.id })),
             ]}
             onChange={(e) => setStatusFilter(e.value)}
             className="p-inputtext-sm h-8.5 sm:h-9 text-xs bg-surface border border-line rounded-xl"
@@ -1007,6 +1059,28 @@ export function BoardView({
 
         {/* Sorting & Clear Controls */}
         <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setStatusFilter((prev) => (prev === "CANCELLED" ? "ALL" : "CANCELLED"))}
+            title="Xem / Ẩn công việc đã hủy (Alt+H)"
+            className={cn(
+              "hidden sm:inline-flex h-8.5 sm:h-9 px-2.5 rounded-xl border text-xs font-semibold items-center gap-1.5 shrink-0 transition-all cursor-pointer",
+              statusFilter === "CANCELLED"
+                ? "bg-slate-600 text-white border-slate-600 shadow-sm"
+                : "bg-surface border-line text-muted hover:text-foreground hover:border-line-strong"
+            )}
+          >
+            <Ban className="h-3.5 w-3.5 shrink-0" />
+            <span>Đã hủy</span>
+            <span
+              className={cn(
+                "px-1.5 py-0.2 rounded-full text-[10px] font-mono",
+                statusFilter === "CANCELLED" ? "bg-white/20 text-white" : "bg-surface-2 text-muted"
+              )}
+            >
+              {totalCancelledCount}
+            </span>
+          </button>
           <div className="flex items-center gap-1 rounded-lg border border-line bg-surface p-0.5">
             <Dropdown
               value={sortBy}
@@ -1114,11 +1188,30 @@ export function BoardView({
                 value={statusFilter}
                 options={[
                   { label: "Trạng thái", value: "ALL" },
-                  ...STATUSES.map((s) => ({ label: s.label, value: s.id })),
+                  ...TASK_STATUSES.map((s) => ({ label: s.label, value: s.id })),
                 ]}
                 onChange={(e) => setStatusFilter(e.value)}
                 className="h-10 text-xs bg-surface border border-line rounded-lg"
               />
+
+              <button
+                type="button"
+                onClick={() => setStatusFilter((prev) => (prev === "CANCELLED" ? "ALL" : "CANCELLED"))}
+                className={cn(
+                  "h-10 px-3 rounded-lg border text-xs font-semibold inline-flex items-center justify-between gap-2 transition-all cursor-pointer",
+                  statusFilter === "CANCELLED"
+                    ? "bg-slate-600 text-white border-slate-600"
+                    : "bg-surface border-line text-foreground"
+                )}
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <Ban className="h-3.5 w-3.5 shrink-0" />
+                  <span>Xem công việc đã hủy (Alt+H)</span>
+                </span>
+                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono bg-black/10">
+                  {totalCancelledCount}
+                </span>
+              </button>
 
               <Dropdown
                 value={priorityFilter}
@@ -1205,9 +1298,173 @@ export function BoardView({
         </div>
       )}
 
+      {statusFilter === "CANCELLED" ? (
+        <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 md:p-5">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="h-8 w-8 rounded-xl bg-slate-500/15 border border-slate-500/30 flex items-center justify-center text-slate-600">
+                <Ban className="h-4 w-4" />
+              </span>
+              <div>
+                <h2 className="text-sm font-bold text-foreground">
+                  Danh sách công việc đã hủy ({cancelledTasks.length})
+                </h2>
+                <p className="text-[11px] text-muted">
+                  Các công việc này đã bị hủy và không tính vào KPI, tiến độ hoặc quá hạn.
+                </p>
+              </div>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setStatusFilter("ALL")}
+              className="h-8 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>Quay lại Board 5 cột</span>
+            </Button>
+          </div>
+
+          {cancelledTasks.length === 0 ? (
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-line bg-surface/60 py-14 px-4 text-center space-y-3">
+              <div className="h-12 w-12 rounded-2xl bg-slate-500/10 border border-slate-500/20 flex items-center justify-center text-slate-500">
+                <Ban className="h-6 w-6" />
+              </div>
+              <div className="space-y-1">
+                <p className="text-sm font-bold text-foreground">Không có công việc đã hủy nào</p>
+                <p className="text-xs text-muted">
+                  Thử thay đổi bộ lọc tìm kiếm hoặc quay lại bảng Kanban 5 cột làm việc.
+                </p>
+              </div>
+              <Button
+                type="button"
+                onClick={() => setStatusFilter("ALL")}
+                className="h-8.5 px-4 text-xs font-bold bg-accent hover:bg-accent/90 text-white cursor-pointer"
+              >
+                Quay lại Board 5 cột
+              </Button>
+            </div>
+          ) : (
+            <>
+              {/* Desktop Auto Size * Table (Rule R14) */}
+              <div className="hidden md:block rounded-2xl border border-line bg-surface overflow-hidden shadow-xs">
+                <table className="w-full table-fixed border-collapse text-xs">
+                  <thead className="bg-surface-2/70 border-b border-line text-[11px] font-bold uppercase tracking-wider text-muted">
+                    <tr>
+                      <th className="w-[96px] px-3 py-2.5 text-left align-middle">Mã việc</th>
+                      <th className="w-[24%] px-3 py-2.5 text-left align-middle">Tiêu đề công việc</th>
+                      <th className="w-[32%] px-3 py-2.5 text-left align-middle">Lý do hủy</th>
+                      <th className="w-[16%] px-3 py-2.5 text-left align-middle">Người phụ trách</th>
+                      <th className="w-[125px] px-3 py-2.5 text-left align-middle">Ngày hủy</th>
+                      <th className="w-[110px] px-3 py-2.5 text-right align-middle">Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line/60">
+                    {cancelledTasks.map((t) => {
+                      const proj = projectById.get(t.projectId);
+                      return (
+                        <tr
+                          key={t.id}
+                          onClick={() => setOpenTaskId(t.id)}
+                          className="hover:bg-surface-2/50 transition-colors cursor-pointer"
+                        >
+                          <td className="px-3 py-2.5 align-middle font-mono font-bold text-muted">
+                            {proj ? `${proj.key}-${t.number}` : `#${t.number}`}
+                          </td>
+                          <td className="px-3 py-2.5 align-middle">
+                            <div className="font-semibold text-foreground truncate" title={t.title}>
+                              {t.title}
+                            </div>
+                          </td>
+                          <td className="px-3 py-2.5 align-middle">
+                            <div className="text-muted line-clamp-2" title={t.cancelReason ?? ""}>
+                              {t.cancelReason || "—"}
+                            </div>
+                          </td>
+                          <td className="px-3 py-2.5 align-middle">
+                            {t.assignee ? (
+                              <span className="inline-flex items-center gap-1.5 text-foreground font-medium truncate">
+                                <span
+                                  className="h-5 w-5 rounded-full text-[9px] font-bold text-white inline-flex items-center justify-center shrink-0"
+                                  style={{ backgroundColor: t.assignee.avatarColor }}
+                                >
+                                  {t.assignee.name.slice(0, 2).toUpperCase()}
+                                </span>
+                                <span className="truncate">{t.assignee.name}</span>
+                              </span>
+                            ) : (
+                              <span className="text-muted">Chưa giao</span>
+                            )}
+                          </td>
+                          <td className="px-3 py-2.5 align-middle text-muted font-mono text-[11px]">
+                            {t.cancelledAt ? formatCancelledAtVi(t.cancelledAt) : "—"}
+                          </td>
+                          <td className="px-3 py-2.5 align-middle text-right">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setOpenTaskId(t.id);
+                              }}
+                              className="h-7 px-2.5 rounded-lg border border-line bg-surface hover:bg-surface-2 text-[11px] font-semibold text-foreground inline-flex items-center cursor-pointer"
+                            >
+                              Mở chi tiết
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Mobile Card Stack (< md) */}
+              <div className="md:hidden space-y-2.5">
+                {cancelledTasks.map((t) => {
+                  const proj = projectById.get(t.projectId);
+                  return (
+                    <div
+                      key={t.id}
+                      onClick={() => setOpenTaskId(t.id)}
+                      className="rounded-xl border border-line bg-surface p-3 space-y-2 cursor-pointer hover:border-line-strong"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-xs font-mono font-bold text-muted">
+                            {proj ? `${proj.key}-${t.number}` : `#${t.number}`}
+                          </span>
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-500/15 text-slate-600 border border-slate-500/30">
+                            <Ban className="h-2.5 w-2.5" />
+                            Đã hủy
+                          </span>
+                        </div>
+                        <span className="text-[10.5px] font-mono text-muted">
+                          {t.cancelledAt ? formatCancelledAtVi(t.cancelledAt) : ""}
+                        </span>
+                      </div>
+                      <div className="text-xs font-bold text-foreground line-clamp-2">{t.title}</div>
+                      {t.cancelReason && (
+                        <div className="rounded-lg bg-slate-500/8 border border-slate-500/20 px-2.5 py-1.5 text-[11px] text-muted">
+                          Lý do: {t.cancelReason}
+                        </div>
+                      )}
+                      <div className="flex items-center justify-between text-[11px] text-muted pt-1 border-t border-line/50">
+                        <span>{t.assignee ? t.assignee.name : "Chưa giao"}</span>
+                        <span className="font-semibold text-accent">Mở chi tiết →</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
+        </div>
+      ) : (
+        <>
       {/* Mobile Column Quick Switcher Tab Bar (< lg) */}
       <div className="lg:hidden flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 border-b border-line bg-surface/70 backdrop-blur-md overflow-x-auto no-scrollbar shrink-0">
-        {STATUSES.map((status) => {
+        {BOARD_COLUMN_STATUSES.map((status) => {
           const count = (tasksByStatus[status.id] ?? []).length;
           const isSelected = activeMobileColumn === status.id;
           return (
@@ -1245,7 +1502,7 @@ export function BoardView({
           onScroll={handleBoardScroll}
           className="flex flex-1 min-h-0 w-full gap-3 sm:gap-3.5 md:gap-4 overflow-x-auto p-2.5 sm:p-3 md:p-3.5 px-3 sm:px-4 snap-x snap-mandatory touch-pan-x no-scrollbar overflow-y-hidden select-none pb-3"
         >
-          {STATUSES.map((status) => (
+          {BOARD_COLUMN_STATUSES.map((status) => (
             <BoardColumn
               key={status.id}
               status={status}
@@ -1270,6 +1527,8 @@ export function BoardView({
           document.body,
         )}
       </DndContext>
+        </>
+      )}
 
       {/* Hộp chọn dự án đích khi tạo task (chế độ xem nhiều dự án) */}
       {projectChooserOpen && (
@@ -1326,6 +1585,7 @@ export function BoardView({
           members={membersByProject[openTaskProject.id] ?? []}
           labels={data.labels.filter((l) => l.projectId === openTaskProject.id)}
           sprints={data.sprints.filter((s) => s.projectId === openTaskProject.id)}
+          canEdit={!isReadOnlyTask(openTask)}
           onClose={() => {
             setOpenTaskId(null);
             // Dọn ?taskId= khỏi URL khi đóng để link không còn trỏ vào task cũ
@@ -1371,6 +1631,13 @@ export function BoardView({
             onMembersChanged={loadBoard}
           />
         </>
+      )}
+
+      {autoFillToast && (
+        <div className="fixed bottom-4 right-4 z-50 rounded-xl border border-emerald-500/35 bg-surface px-3.5 py-2.5 shadow-xl flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300 animate-fade-in-up">
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
+          <span>{autoFillToast}</span>
+        </div>
       )}
     </div>
   );

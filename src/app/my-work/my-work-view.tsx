@@ -22,13 +22,14 @@ import {
   ChevronsUpDown,
   Sparkles,
   ExternalLink,
+  Ban,
 } from "lucide-react";
 import { SearchInput } from "@/components/ui/search-input";
 import { STATUSES, PRIORITIES, projectStatusMeta } from "@/lib/constants";
 import { PriorityIcon } from "@/components/board/priority-icon";
 import { TypeIcon } from "@/components/board/type-icon";
 import { cn } from "@/lib/utils";
-import { useTabCache, mutateTabCache } from "@/lib/tab-cache";
+import { useTabCache, mutateTabCache, invalidateTaskRelatedCaches } from "@/lib/tab-cache";
 import type { TaskDto, ProjectDto, MemberDto, LabelDto, SprintDto } from "@/lib/types";
 
 const TaskDialog = dynamic(() => import("@/components/board/task-dialog").then((m) => m.TaskDialog), {
@@ -43,6 +44,7 @@ interface MyWorkData {
   projects: ProjectDto[];
   stats: {
     total: number;
+    cancelled?: number;
     todo: number;
     inProgress: number;
     inReview: number;
@@ -89,6 +91,7 @@ export function MyWorkView({ userId }: { userId: string }) {
   // Quick toggle done status (Optimistic Update)
   const toggleTaskStatus = async (task: TaskDto, e: React.MouseEvent) => {
     e.stopPropagation();
+    if (task.status === "CANCELLED") return;
     const nextStatus = task.status === "DONE" ? "IN_PROGRESS" : "DONE";
 
     // Optimistic update directly in SWR RAM cache
@@ -117,11 +120,25 @@ export function MyWorkView({ userId }: { userId: string }) {
     });
 
     try {
-      await fetch(`/api/projects/${task.projectId}/tasks/${task.id}`, {
+      const res = await fetch(`/api/projects/${task.projectId}/tasks/${task.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: nextStatus }),
       });
+      if (res.ok) {
+        const json = await res.json().catch(() => null);
+        const serverTask = json?.task as TaskDto | undefined;
+        if (serverTask) {
+          mutateMyWork((prev) => {
+            if (!prev) return prev;
+            return {
+              ...prev,
+              tasks: prev.tasks.map((t) => (t.id === task.id ? { ...t, ...serverTask } : t)),
+            };
+          });
+        }
+        invalidateTaskRelatedCaches(task.projectId, { keepKey: "/api/my-work" });
+      }
       refreshMyWork();
     } catch {
       refreshMyWork();
@@ -184,7 +201,11 @@ export function MyWorkView({ userId }: { userId: string }) {
       }
 
       // Status filter
-      if (selectedStatusFilter === "TODO") {
+      if (selectedStatusFilter === "ALL") {
+        if (task.status === "CANCELLED") return false;
+      } else if (selectedStatusFilter === "CANCELLED") {
+        if (task.status !== "CANCELLED") return false;
+      } else if (selectedStatusFilter === "TODO") {
         if (task.status !== "TODO" && task.status !== "BACKLOG") return false;
       } else if (selectedStatusFilter === "IN_PROGRESS") {
         if (task.status !== "IN_PROGRESS") return false;
@@ -193,10 +214,10 @@ export function MyWorkView({ userId }: { userId: string }) {
       } else if (selectedStatusFilter === "DONE") {
         if (task.status !== "DONE") return false;
       } else if (selectedStatusFilter === "OVERDUE") {
-        if (!task.dueDate || task.status === "DONE") return false;
+        if (!task.dueDate || task.status === "DONE" || task.status === "CANCELLED") return false;
         if (!isBefore(new Date(task.dueDate), startOfDay(new Date()))) return false;
       } else if (selectedStatusFilter === "DUE_TODAY") {
-        if (!task.dueDate || task.status === "DONE") return false;
+        if (!task.dueDate || task.status === "DONE" || task.status === "CANCELLED") return false;
         if (!isToday(new Date(task.dueDate))) return false;
       }
 
@@ -274,7 +295,7 @@ export function MyWorkView({ userId }: { userId: string }) {
   }, [openTaskId, data]);
 
   const activeStats = useMemo(() => {
-    if (!data) return { total: 0, todo: 0, inProgress: 0, inReview: 0, done: 0, overdue: 0, dueToday: 0 };
+    if (!data) return { total: 0, cancelled: 0, todo: 0, inProgress: 0, inReview: 0, done: 0, overdue: 0, dueToday: 0 };
     if (workMode === "MY_TASKS") return data.stats;
 
     const list = data.unassignedTasks || [];
@@ -286,11 +307,13 @@ export function MyWorkView({ userId }: { userId: string }) {
     let inProgressCount = 0;
     let inReviewCount = 0;
     let doneCount = 0;
+    let cancelledCount = 0;
     let overdueCount = 0;
     let dueTodayCount = 0;
 
     for (const t of list) {
       if (t.status === "DONE") doneCount++;
+      else if (t.status === "CANCELLED") cancelledCount++;
       else {
         if (t.status === "IN_PROGRESS") inProgressCount++;
         else if (t.status === "IN_REVIEW") inReviewCount++;
@@ -305,7 +328,8 @@ export function MyWorkView({ userId }: { userId: string }) {
     }
 
     return {
-      total: list.length,
+      total: list.length - cancelledCount,
+      cancelled: cancelledCount,
       todo: todoCount,
       inProgress: inProgressCount,
       inReview: inReviewCount,
@@ -588,6 +612,32 @@ export function MyWorkView({ userId }: { userId: string }) {
               ))}
             </select>
           </div>
+
+          <button
+            type="button"
+            onClick={() =>
+              setSelectedStatusFilter((prev) => (prev === "CANCELLED" ? "ALL" : "CANCELLED"))
+            }
+            className={cn(
+              "h-10 px-3 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer",
+              selectedStatusFilter === "CANCELLED"
+                ? "bg-slate-600 text-white border-slate-600 shadow-xs"
+                : "bg-surface-2 border-line text-muted hover:text-foreground"
+            )}
+          >
+            <Ban className="h-3.5 w-3.5 shrink-0" />
+            <span>Đã hủy</span>
+            <span
+              className={cn(
+                "px-1.5 py-0.5 rounded-full text-[10px] font-mono",
+                selectedStatusFilter === "CANCELLED"
+                  ? "bg-white/20 text-white"
+                  : "bg-surface text-muted"
+              )}
+            >
+              {stats.cancelled ?? rawTasks.filter((t) => t.status === "CANCELLED").length}
+            </span>
+          </button>
         </div>
 
         {/* Group By selector & Quick Actions */}
@@ -713,8 +763,10 @@ export function MyWorkView({ userId }: { userId: string }) {
         // ================= GROUPED BY PROJECT =================
         <div className="space-y-4">
           {Array.from(tasksByProject.values()).map(({ project, tasks }) => {
-            const doneCount = tasks.filter((t) => t.status === "DONE").length;
-            const progress = tasks.length > 0 ? Math.round((doneCount / tasks.length) * 100) : 0;
+            const effectiveTasks = tasks.filter((t) => t.status !== "CANCELLED");
+            const doneCount = effectiveTasks.filter((t) => t.status === "DONE").length;
+            const progress =
+              effectiveTasks.length > 0 ? Math.round((doneCount / effectiveTasks.length) * 100) : 0;
             const pStatusMeta = projectStatusMeta(project.status);
             const isCollapsed = !!collapsedProjects[project.id];
 
@@ -893,9 +945,10 @@ function TaskItemRow({
   onQuickAssign?: (memberId: string) => void;
 }) {
   const isDone = task.status === "DONE";
+  const isCancelled = task.status === "CANCELLED";
   const isOverdue =
-    task.dueDate && !isDone && isBefore(new Date(task.dueDate), startOfDay(new Date()));
-  const isDueToday = task.dueDate && !isDone && isToday(new Date(task.dueDate));
+    task.dueDate && !isDone && !isCancelled && isBefore(new Date(task.dueDate), startOfDay(new Date()));
+  const isDueToday = task.dueDate && !isDone && !isCancelled && isToday(new Date(task.dueDate));
   const doneSubtasks = task.subtasks?.filter((s) => s.done).length || 0;
   const totalSubtasks = task.subtasks?.length || 0;
 
@@ -912,18 +965,28 @@ function TaskItemRow({
       {/* Left Column: Checkbox, Icons, Key & Title */}
       <div className="flex items-center gap-3 min-w-0 flex-1">
         {/* Checkbox Quick Toggle */}
-        <button
-          type="button"
-          onClick={onToggleDone}
-          className="h-5 w-5 rounded-lg flex items-center justify-center shrink-0 border border-line-strong hover:border-accent hover:bg-accent/15 transition-all text-muted cursor-pointer"
-          title={isDone ? "Đánh dấu chưa xong" : "Đánh dấu hoàn thành"}
-        >
-          {isDone ? (
-            <CheckSquare className="h-4 w-4 text-emerald-500 fill-emerald-500/20" />
-          ) : (
-            <Square className="h-4 w-4 group-hover:text-accent" />
-          )}
-        </button>
+        {isCancelled ? (
+          <span
+            onClick={(e) => e.stopPropagation()}
+            className="h-5 w-5 rounded-lg flex items-center justify-center shrink-0 border border-slate-500/30 bg-slate-500/10 text-slate-400 cursor-not-allowed"
+            title="Công việc đã hủy — mở chi tiết để khôi phục"
+          >
+            <Ban className="h-3.5 w-3.5" />
+          </span>
+        ) : (
+          <button
+            type="button"
+            onClick={onToggleDone}
+            className="h-5 w-5 rounded-lg flex items-center justify-center shrink-0 border border-line-strong hover:border-accent hover:bg-accent/15 transition-all text-muted cursor-pointer"
+            title={isDone ? "Đánh dấu chưa xong" : "Đánh dấu hoàn thành"}
+          >
+            {isDone ? (
+              <CheckSquare className="h-4 w-4 text-emerald-500 fill-emerald-500/20" />
+            ) : (
+              <Square className="h-4 w-4 group-hover:text-accent" />
+            )}
+          </button>
+        )}
 
         {/* Priority & Type icons */}
         <div className="flex items-center gap-1 shrink-0">
@@ -954,6 +1017,11 @@ function TaskItemRow({
           >
             {task.title}
           </span>
+          {isCancelled && task.cancelReason && (
+            <span className="text-[11px] text-slate-500 block truncate">
+              Lý do: {task.cancelReason}
+            </span>
+          )}
         </div>
       </div>
 

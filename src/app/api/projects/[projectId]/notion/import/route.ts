@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 import { publish } from "@/lib/bus";
+import { resolveTaskLifecycleTransition } from "@/lib/task-lifecycle";
 import {
   mapNotionStatusToKztek,
   mapNotionPriorityToKztek,
@@ -79,6 +80,16 @@ export async function POST(
       currentNumber += 1;
       const status = mapNotionStatusToKztek(item.status);
       const priority = mapNotionPriorityToKztek(item.priority);
+      const lifecycle = resolveTaskLifecycleTransition({
+        mode: "CREATE",
+        currentStatus: null,
+        currentStartedAt: null,
+        currentCancelledAt: null,
+        currentCancelReason: null,
+        currentCompletedAt: null,
+        nextStatus: status,
+      });
+      const resolvedStatus = lifecycle.ok ? lifecycle.status : status;
 
       const task = await prisma.task.create({
         data: {
@@ -87,8 +98,10 @@ export async function POST(
           title: item.title,
           description: `Được đồng bộ từ Notion: [Xem trang gốc Notion](${item.url})`,
           type: "TASK",
-          status,
+          status: resolvedStatus,
           priority,
+          startedAt: lifecycle.ok ? lifecycle.startedAt : null,
+          completedAt: lifecycle.ok ? lifecycle.completedAt : null,
           storyPoints: 3,
           creatorId: user.id,
           sprintId: sprintId || null,

@@ -152,7 +152,7 @@ export default function SprintsPage() {
   }
 
   function sprintStats(sprintId: string) {
-    const sprintTasks = tasks.filter((t) => t.sprintId === sprintId);
+    const sprintTasks = tasks.filter((t) => t.sprintId === sprintId && t.status !== "CANCELLED");
     const total = sprintTasks.reduce((s, t) => s + (t.storyPoints ?? 0), 0);
     const done = sprintTasks
       .filter((t) => t.status === "DONE")

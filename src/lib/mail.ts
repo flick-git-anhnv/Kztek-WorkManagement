@@ -1,6 +1,7 @@
 import net from "node:net";
 import tls from "node:tls";
 import { getEffectiveSmtpConfig, getAppBaseUrl } from "@/lib/system-config";
+import { statusMeta } from "@/lib/constants";
 
 export type EmailLogType = "TASK_ASSIGNED" | "STATUS_CHANGED" | "COMMENTED" | "TASK_MENTION" | "TEST" | "SYSTEM";
 export type EmailLogStatus = "SENT" | "SIMULATED" | "FAILED";
@@ -559,8 +560,8 @@ export function generateStatusChangedEmailHtml(payload: StatusChangeEmailPayload
   const safeActor = escapeHtml(payload.actorName);
   const safeTaskTitle = escapeHtml(payload.taskTitle);
   const safeProjectName = escapeHtml(payload.projectName);
-  const safeOldStatus = escapeHtml(payload.oldStatus);
-  const safeNewStatus = escapeHtml(payload.newStatus);
+  const safeOldStatus = escapeHtml(statusMeta(payload.oldStatus).label);
+  const safeNewStatus = escapeHtml(statusMeta(payload.newStatus).label);
 
   const content = `
     <div style="font-size: 18px; font-weight: 700; color: ${BRAND.primary}; margin-bottom: 12px;">
@@ -729,7 +730,7 @@ export async function sendTaskAssignedEmail(payload: TaskEmailPayload): Promise<
  */
 export async function sendStatusChangedEmail(payload: StatusChangeEmailPayload): Promise<EmailLogEntry> {
   const html = generateStatusChangedEmailHtml(payload);
-  const subject = `[KZTEK Work] Task #${payload.taskNumber} đổi trạng thái sang ${payload.newStatus}`;
+  const subject = `[KZTEK Work] Task #${payload.taskNumber} đổi trạng thái sang ${statusMeta(payload.newStatus).label}`;
   const taskUrl = payload.taskUrl || `${getAppBaseUrl()}/projects/${payload.projectId}/board?taskId=${payload.taskId || ""}`;
 
   return sendMail({
@@ -737,7 +738,7 @@ export async function sendStatusChangedEmail(payload: StatusChangeEmailPayload):
     toName: payload.recipientName,
     subject,
     html,
-    text: `${payload.actorName} đã chuyển trạng thái task #${payload.taskNumber} (${payload.taskTitle}) sang ${payload.newStatus}. Chi tiết: ${taskUrl}`,
+    text: `${payload.actorName} đã chuyển trạng thái task #${payload.taskNumber} (${payload.taskTitle}) sang ${statusMeta(payload.newStatus).label}. Chi tiết: ${taskUrl}`,
     type: "STATUS_CHANGED",
     metadata: {
       taskNumber: payload.taskNumber,

@@ -76,6 +76,35 @@ export function mutateTabCache<T>(
  * Hủy bỏ cache (Invalidate):
  * Xóa cache theo key cụ thể hoặc theo tiền tố URL (pattern) để lần truy cập tiếp theo bắt buộc lấy mới
  */
+export function invalidateTaskRelatedCaches(
+  projectId?: string,
+  options?: { keepKey?: string }
+): void {
+  const keysToKeep = options?.keepKey;
+  const matchAndDelete = (prefixOrRegex: string | RegExp) => {
+    for (const k of Array.from(tabCache.keys())) {
+      if (k === keysToKeep) continue;
+      const matched =
+        typeof prefixOrRegex === "string"
+          ? k.startsWith(prefixOrRegex)
+          : prefixOrRegex.test(k);
+      if (matched) tabCache.delete(k);
+    }
+  };
+
+  matchAndDelete("/api/my-work");
+  matchAndDelete("/api/me/stats");
+  matchAndDelete("/api/board");
+  matchAndDelete("kztek_all_projects_cache");
+  if (projectId) {
+    matchAndDelete(`/api/projects/${projectId}/dashboard`);
+    matchAndDelete(`/api/projects/${projectId}/reports`);
+    matchAndDelete(`/api/projects/${projectId}/tasks`);
+  } else {
+    matchAndDelete(/^\/api\/projects\/[^/]+\/(dashboard|reports|tasks)/);
+  }
+}
+
 export function invalidateTabCache(keyOrPattern?: string | RegExp): void {
   if (!keyOrPattern) {
     tabCache.clear();

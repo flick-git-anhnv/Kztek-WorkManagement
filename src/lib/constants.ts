@@ -1,9 +1,23 @@
-export const STATUSES = [
+export const BOARD_COLUMN_STATUSES = [
   { id: "BACKLOG", label: "Tồn đọng (Backlog)", color: "#94a3b8" },
   { id: "TODO", label: "Cần làm", color: "#6366f1" },
   { id: "IN_PROGRESS", label: "Đang thực hiện", color: "#f59e0b" },
   { id: "IN_REVIEW", label: "Đang xét duyệt", color: "#a855f7" },
   { id: "DONE", label: "Hoàn thành", color: "#10b981" },
+] as const;
+
+export const TASK_STATUSES = [
+  ...BOARD_COLUMN_STATUSES,
+  { id: "CANCELLED", label: "Đã hủy", color: "#64748b" },
+] as const;
+
+export const STATUSES = TASK_STATUSES;
+
+export const OPEN_STATUSES = [
+  "BACKLOG",
+  "TODO",
+  "IN_PROGRESS",
+  "IN_REVIEW",
 ] as const;
 
 export const PRIORITIES = [
@@ -95,12 +109,13 @@ export function projectStatusMeta(id?: string | null) {
   return PROJECT_STATUSES.find((s) => s.id === id) ?? PROJECT_STATUSES[0];
 }
 
-export type StatusId = (typeof STATUSES)[number]["id"];
+export type BoardColumnStatusId = (typeof BOARD_COLUMN_STATUSES)[number]["id"];
+export type StatusId = (typeof TASK_STATUSES)[number]["id"];
 export type PriorityId = (typeof PRIORITIES)[number]["id"];
 export type TaskTypeId = (typeof TASK_TYPES)[number]["id"];
 
 export function statusMeta(id: string) {
-  return STATUSES.find((s) => s.id === id) ?? STATUSES[0];
+  return TASK_STATUSES.find((s) => s.id === id) ?? TASK_STATUSES[0];
 }
 export function priorityMeta(id: string) {
   return PRIORITIES.find((p) => p.id === id) ?? PRIORITIES[2];
@@ -108,4 +123,3 @@ export function priorityMeta(id: string) {
 export function typeMeta(id: string) {
   return TASK_TYPES.find((t) => t.id === id) ?? TASK_TYPES[0];
 }
-

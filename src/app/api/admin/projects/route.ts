@@ -79,16 +79,17 @@ export async function GET(_req: NextRequest) {
     const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
     const enrichedProjects = projects.map((p) => {
-      const totalTasks = p.tasks.length;
-      const doneTasks = p.tasks.filter((t) => t.status === "DONE").length;
-      const inProgressTasks = p.tasks.filter((t) => t.status === "IN_PROGRESS" || t.status === "IN_REVIEW").length;
-      const overdueTasks = p.tasks.filter((t) => {
+      const effectiveTasks = p.tasks.filter((t) => t.status !== "CANCELLED");
+      const totalTasks = effectiveTasks.length;
+      const doneTasks = effectiveTasks.filter((t) => t.status === "DONE").length;
+      const inProgressTasks = effectiveTasks.filter((t) => t.status === "IN_PROGRESS" || t.status === "IN_REVIEW").length;
+      const overdueTasks = effectiveTasks.filter((t) => {
         if (!t.dueDate || t.status === "DONE") return false;
         const d = new Date(t.dueDate);
         return !isNaN(d.getTime()) && d < startOfToday;
       }).length;
 
-      const totalPoints = p.tasks.reduce((sum, t) => sum + (t.storyPoints || 0), 0);
+      const totalPoints = effectiveTasks.reduce((sum, t) => sum + (t.storyPoints || 0), 0);
       const completionRate = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0;
 
       // Danh sách các phòng ban tham gia (unique teams)

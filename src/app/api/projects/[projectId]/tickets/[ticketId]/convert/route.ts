@@ -5,13 +5,15 @@ import { requireUser } from "@/lib/auth";
 import { publish } from "@/lib/bus";
 import { notifyTaskAssigned } from "@/lib/notifications";
 import { getTicketById, updateTicket } from "@/lib/tickets";
+import { TASK_STATUS_VALUES, resolveTaskLifecycleTransition } from "@/lib/task-lifecycle";
 
 const convertSchema = z.object({
   sprintId: z.string().nullable().optional(),
   assigneeId: z.string().nullable().optional(),
-  status: z.enum(["BACKLOG", "TODO", "IN_PROGRESS", "IN_REVIEW", "DONE"]).default("TODO"),
+  status: z.enum(TASK_STATUS_VALUES).default("TODO"),
   priority: z.enum(["LOW", "MEDIUM", "HIGH", "URGENT"]).optional(),
   customTitle: z.string().optional(),
+  cancelReason: z.string().max(2000).nullable().optional(),
 });
 
 export async function POST(
@@ -55,6 +57,20 @@ export async function POST(
     const parsed = convertSchema.safeParse(body);
     const d = parsed.success ? parsed.data : { status: "TODO" as const };
 
+    const lifecycle = resolveTaskLifecycleTransition({
+      mode: "CREATE",
+      currentStatus: null,
+      currentStartedAt: null,
+      currentCancelledAt: null,
+      currentCancelReason: null,
+      currentCompletedAt: null,
+      nextStatus: d.status,
+      nextCancelReason: "cancelReason" in d ? d.cancelReason : undefined,
+    });
+    if (!lifecycle.ok) {
+      return NextResponse.json({ error: lifecycle.error }, { status: lifecycle.status });
+    }
+
     // Tìm hoặc tạo nhãn "Báo lỗi KH"
     let customerLabel = await prisma.label.findFirst({
       where: { projectId, name: "Báo lỗi KH" },
@@ -79,7 +95,7 @@ export async function POST(
 
     // Lấy vị trí cột
     const maxPos = await prisma.task.aggregate({
-      where: { projectId, status: d.status },
+      where: { projectId, status: lifecycle.status },
       _max: { position: true },
     });
 
@@ -99,12 +115,16 @@ export async function POST(
         title: taskTitle,
         description: detailedDescription,
         type: "BUG",
-        status: d.status,
+        status: lifecycle.status,
         priority: d.priority || ticket.priority || "MEDIUM",
         assigneeId: d.assigneeId || null,
         sprintId: d.sprintId || null,
         creatorId: user.id,
         position: (maxPos._max.position ?? 0) + 1000,
+        startedAt: lifecycle.startedAt,
+        completedAt: lifecycle.completedAt,
+        cancelledAt: lifecycle.cancelledAt,
+        cancelReason: lifecycle.cancelReason,
         labels: {
           create: [{ labelId: customerLabel.id }],
         },

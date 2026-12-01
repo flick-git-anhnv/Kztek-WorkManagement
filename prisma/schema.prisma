@@ -180,7 +180,7 @@ model Task {
   title       String
   description String?   @db.Text
   type        String    @default("TASK") // TASK | BUG | STORY | EPIC
-  status      String    @default("TODO") // BACKLOG | TODO | IN_PROGRESS | IN_REVIEW | DONE
+  status      String    @default("TODO") // BACKLOG | TODO | IN_PROGRESS | IN_REVIEW | DONE | CANCELLED | CANCELLED
   priority    String    @default("MEDIUM") // LOW | MEDIUM | HIGH | URGENT
   storyPoints Int?
   position    Float     @default(0)
@@ -189,7 +189,10 @@ model Task {
   contactName  String?   @db.VarChar(120)
   contactPhone String?   @db.VarChar(50)
   dueDate      DateTime?
-  completedAt DateTime?
+  startedAt    DateTime?
+  completedAt  DateTime?
+  cancelledAt  DateTime?
+  cancelReason String?   @db.Text
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
