@@ -3,7 +3,7 @@ step: 3.2
 plan: ../PLAN-MASTER.md
 agent: qa-engineer
 status: done
-completed_at: 2026-12-01 12:04
+completed_at: 2026-12-01 12:07
 deps: ["3.1"]
 ---
 
@@ -26,27 +26,20 @@ Lập test cases và thực thi kiểm thử **trên ứng dụng chạy thật*
 - [x] Không còn bug P0/P1 mở; các bug phát hiện (nếu có) đã được fix và verify lại.
 
 ## Đã làm
-- Chạy `npx tsx --test tests/unit/task-lifecycle.test.ts` → **10/10 PASS** (3 suites).
-- Khởi chạy ứng dụng thật Next.js 16.3.1 + PostgreSQL 17 (`http://localhost:3000`) và thực thi bộ kiểm thử E2E + API + DB verification (`TC-01`..`TC-08`) bằng Edge Headless (Playwright 1.65.1) phủ 100% US-01..US-05 & EC-01..EC-11:
-  - `TC-01`: Validation `cancelReason` (thiếu / khoảng trắng / `< 3` / `> 1000` ký tự) trên `PATCH /api/tasks/[id]`, `PATCH /api/projects/[pid]/tasks/[id]`, `POST /api/projects/[pid]/tasks` → `400 Bad Request`, DB không đổi.
-  - `TC-02`: UI `TaskDialog` chặn `"ab"`, lưu thành công lý do hợp lệ, ẩn nhãn `"Quá hạn"`, hiển thị banner hủy, lưu DB + ghi `Activity`.
-  - `TC-03`: Kanban Board `/board` ẩn `CANCELLED` mặc định, `Alt+H` bật bảng công việc đã hủy, lọc `Quá hạn` loại trừ `CANCELLED`.
-  - `TC-04`: `DONE → CANCELLED` xóa `completedAt`; EC-02 giữ nguyên `cancelReason` khi sửa trường khác & chặn `""`; khôi phục `→ DONE` xóa trường hủy & đặt `completedAt`.
-  - `TC-05`: Loại trừ `CANCELLED` khỏi Overdue/KPI trên `/dashboard`, `/reports`, `/my-work`, `/api/me/stats`, `/sprints` & kiểm tra chia cho 0 (`QAZERO` → `totalTasks=0, completionRate=0`).
-  - `TC-06`: `startedAt` auto-fill khi sang `IN_PROGRESS`, EC-05 không ghi đè, EC-04 xóa về `null` khi đang ở `IN_PROGRESS` giữ `null`, EC-06 soft warning khi `startedAt > dueDate` vẫn cho lưu, `POST` & `400 invalid-date`.
-  - `TC-07`: Tài khoản `VIEWER` bị chặn `403` trên API khi hủy/khôi phục/sửa `startedAt` và bị vô hiệu hóa control chỉnh sửa trên `/board`.
-  - `TC-08`: Regression CRUD bình thường + `0` console/page errors.
-- Dọn sạch toàn bộ dữ liệu test (`COUNT = 0`) và tắt server nền sau khi test xong.
+- Chạy `npx tsx --test tests/unit/task-lifecycle.test.ts` (10/10 PASS).
+- Khởi chạy ứng dụng thật (Next.js 16.3.1 + PostgreSQL 17 tại `http://localhost:3000`) và thực thi bộ kiểm thử E2E + API + DB verification gồm 17 kịch bản (`QA-API-01`..`QA-API-08`, `QA-E2E-01`..`QA-E2E-09`) phủ 100% US-01..US-05 & EC-01..EC-11.
+- Xác nhận toàn bộ 17/17 test real-app PASS, 0 console/page errors, dữ liệu `[TEST]` đã được cleanup hoàn toàn (`projects=0, users=0, tasks=0`) và tắt server nền sau khi test.
 
 ## Artifact
-- `docs/qa/QA-REPORT-task-lifecycle-updates.md` (kèm `.docx` / `.pdf` theo Rule R1)
+- `docs/qa/QA-REPORT-task-lifecycle-updates.md` (+ `.docx` / `.pdf`)
+- `docs/qa/screenshots/qa-board-default.png`, `qa-board-cancelled-alt-h.png`, `qa-cancel-validation.png`, `qa-soft-warning.png`, `qa-my-work-cancelled.png`, `qa-viewer-disabled.png`
 
 ## Quyết định quan trọng
-- Xác nhận đạt chuẩn chất lượng release (0 P0/P1). Ghi nhận `UX-001` từ Bước 3.1 (Minor UI trên `MyWorkView`) là non-blocking vì backend API đã chặn `VIEWER` trả `403`.
+- Chấp nhận ghi nhận `UX-001` (Minor) từ Bước 3.1 ở trạng thái theo dõi do backend API đã chặn `VIEWER` trả `403 Forbidden` trên mọi thao tác hủy/khôi phục/sửa `startedAt`, và UI `/board` đã vô hiệu hóa đầy đủ nút Lưu + input `startedAt`. Không phát sinh bug P0/P1.
 
 ## Handoff Payload — bước sau đọc phần này (chỉ phần này, không cần đọc "Đã làm")
-- do_not_redo: Không cần chạy lại E2E/API/Unit tests cho `CANCELLED` và `startedAt`; 8/8 E2E suites + 10/10 Unit tests đã PASS trên app thật và dữ liệu test đã được dọn sạch (`COUNT=0`).
-- watch_out: UX-001 (`MyWorkView` truyền `canEdit = true` ở UI cho `VIEWER`, backend đã chặn `403`) được ghi nhận theo dõi cho sprint cải tiến sau, không chặn sign-off P0/P1.
+- do_not_redo: Không cần chạy lại E2E test suite hoặc unit test trừ khi có code change mới; dữ liệu `[TEST]` đã dọn sạch 100% (`COUNT=0`) và server dev nền đã tắt.
+- watch_out: `UX-001` (Minor: `MyWorkView` mở `TaskDialog` với `canEdit = true` ở UI nhưng API backend chặn `VIEWER` 403) đã được verify an toàn ở tầng API (`QA-API-03`) — có thể ghi nhận là non-blocking issue khi QA Lead sign-off.
 - next_inputs: `docs/qa/QA-REPORT-task-lifecycle-updates.md`, `docs/ux-review/UX-REVIEW-task-lifecycle-updates.md`, `docs/specs/AC-task-lifecycle-updates.md`.
 
 ## Commit
