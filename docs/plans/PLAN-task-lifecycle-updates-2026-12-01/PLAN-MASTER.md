@@ -2,7 +2,7 @@
 task: task-lifecycle-updates
 created: 2026-12-01
 updated: 2026-12-01
-status: planning
+status: done
 workflow: WF-FEATURE
 priority: P1
 ---
@@ -54,7 +54,7 @@ Mở rộng và chuẩn hóa vòng đời công việc trên toàn hệ thống 
 | 3.2 | Thực thi test plan trên app thật (chạy ứng dụng thực tế): verify chuyển "Hủy" bắt buộc lý do, Kanban ẩn mặc định & lọc xem lại, loại trừ Overdue/KPI, nhập tay & auto-fill `startDate`/`startedAt` khi sang `IN_PROGRESS` không ghi đè giá trị cũ, regression test | qa-engineer | ✅ | `steps/STEP-3.2-qa-testing.md` | 2026-12-01 12:04 |
 | 3.3 | QA Sign-off chất lượng, xác nhận không còn lỗi P0/P1 | qa-lead | ✅ | `steps/STEP-3.3-qa-signoff.md` | 2026-12-01 12:06 |
 | 3.4 | Deploy lên staging (bao gồm migration DB an toàn) & verify smoke test | devops-engineer | ✅ | `steps/STEP-3.4-deploy-staging.md` | 2026-12-01 12:11 |
-| 3.5 | Approve staging, deploy production & monitor sau phát hành | devops-lead | ⬜ | `steps/STEP-3.5-deploy-production.md` | - |
+| 3.5 | Approve staging, deploy production & monitor sau phát hành | devops-lead | ✅ | `steps/STEP-3.5-deploy-production.md` | 2026-12-01 12:14 |
 
 ## Artifacts dự kiến (tổng)
 - [ ] `docs/prd/PRD-task-lifecycle-updates.md`
