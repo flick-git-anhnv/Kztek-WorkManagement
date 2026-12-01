@@ -1135,13 +1135,32 @@ function MemberTable({
   selectedId: string;
   onSelect: (id: string) => void;
 }) {
+  // Mặc định thu gọn: nhóm/quản lý nhiều thành viên đỡ tốn diện tích
+  const [expanded, setExpanded] = useState(false);
+  const memberCount = rows.filter((m) => m.userId !== UNASSIGNED_ID).length;
   return (
     <div className="rounded-xl border border-line bg-surface">
-      <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
-        <div className="flex items-center gap-2">
-          <Users className="h-4 w-4 text-accent" aria-hidden />
+      <div className={`flex items-center justify-between gap-2 px-4 py-3 ${expanded ? "border-b border-line" : ""}`}>
+        <button
+          type="button"
+          onClick={() => setExpanded((v) => !v)}
+          aria-expanded={expanded}
+          aria-controls="member-table-body"
+          className={`flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md text-left ${FOCUS_RING}`}
+        >
+          <ChevronRight
+            className={`h-4 w-4 shrink-0 text-muted transition-transform ${expanded ? "rotate-90" : ""}`}
+            aria-hidden
+          />
+          <Users className="h-4 w-4 shrink-0 text-accent" aria-hidden />
           <h2 className="text-sm font-semibold">Hiệu suất theo thành viên</h2>
-        </div>
+          <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-muted">
+            {memberCount} thành viên
+          </span>
+          <span className="ml-auto shrink-0 text-[11px] font-medium text-muted">
+            {expanded ? "Thu gọn" : "Mở rộng"}
+          </span>
+        </button>
         {selectedId !== "ALL" && (
           <button
             type="button"
@@ -1152,7 +1171,7 @@ function MemberTable({
           </button>
         )}
       </div>
-      <div className="overflow-x-auto">
+      <div id="member-table-body" hidden={!expanded} className="overflow-x-auto">
         <table className="w-full text-xs">
           <caption className="sr-only">Hiệu suất theo thành viên; bấm tên thành viên để lọc theo người đó</caption>
           <thead>
