@@ -1,0 +1,8 @@
+flowchart TD
+    A["Mở Dialog"] --> B{"Có startDate?"}
+    B -- "Null" --> C["Trống / Nút Now"]
+    B -- "Có giá trị" --> D["datetime-local + nút X"]
+    C --> E["Lưu IN_PROGRESS"]
+    E --> F["Auto-fill now() + Badge"]
+    D --> G{"start > due?"}
+    G -- "Có" --> H["Cảnh báo vàng (vẫn lưu)"]

@@ -36,7 +36,7 @@ Mở rộng và chuẩn hóa vòng đời công việc trên toàn hệ thống 
 |---|------|-------|--------|-----------|-----------------|
 | 1.1 | Viết PRD cho trạng thái "Hủy" (`CANCELLED`, Kanban/Overdue/KPI/Lý do hủy) & Ngày bắt đầu thực hiện (`startDate`/`startedAt`, nhập tay + auto-fill khi `IN_PROGRESS`) | product-manager | ✅ | `steps/STEP-1.1-prd.md` | 2026-12-01 10:42 |
 | 1.2 | Chi tiết hóa User Story & Acceptance Criteria (Task Detail, modal lý do hủy, Kanban filter, Overdue/KPI exclusion, rule auto-fill không ghi đè `startDate`/`startedAt`) | business-analyst | ✅ | `steps/STEP-1.2-user-stories-ac.md` | 2026-12-01 10:49 |
-| 1.3 | Thiết kế UI/UX mockup & user flow (dropdown/badge "Hủy", dialog/form lý do hủy bắt buộc, bộ lọc xem việc đã hủy, control nhập/sửa `startDate`/`startedAt` trong Task Detail) | ui-ux-designer | ⬜ | `steps/STEP-1.3-ui-ux-design.md` | - |
+| 1.3 | Thiết kế UI/UX mockup & user flow (dropdown/badge "Hủy", dialog/form lý do hủy bắt buộc, bộ lọc xem việc đã hủy, control nhập/sửa `startDate`/`startedAt` trong Task Detail) | ui-ux-designer | ✅ | `steps/STEP-1.3-ui-ux-design.md` | 2026-12-01 10:59 |
 | 1.4 | Đánh giá nguồn lực, xác nhận priority P1 & phân bổ thực thi | engineering-manager | ⬜ | `steps/STEP-1.4-resource-estimate.md` | - |
 | 1.5 | Lập kế hoạch sprint, timeline & task board theo dõi | project-manager | ⬜ | `steps/STEP-1.5-sprint-plan.md` | - |
 | 1.6 | Viết Technical Design Doc (Prisma schema `CANCELLED`/`cancelReason`/`cancelledAt`/`startDate`/`startedAt`, API validation & auto-fill logic, công thức Overdue/KPI, UI state, SWR cache invalidation) & chia task | tech-lead | ⬜ | `steps/STEP-1.6-tech-design.md` | - |

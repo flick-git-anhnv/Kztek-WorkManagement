@@ -1,0 +1,9 @@
+flowchart TD
+    A["Mở TaskDialog"] --> B{"Đổi trạng thái?"}
+    B -- "Đã hủy" --> C["Hiện ô Lý do hủy"]
+    C --> D["Lưu / Ctrl+S"]
+    D --> E{"3..1000 ký tự?"}
+    E -- "Sai" --> F["Viền đỏ + báo lỗi"]
+    F --> C
+    E -- "Đúng" --> G["PATCH -> Banner Đã hủy"]
+    B -- "Khôi phục" --> H["Ghi chú Khôi phục -> Lưu"]
