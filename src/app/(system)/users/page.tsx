@@ -107,8 +107,8 @@ type UserItem = {
   role: string;
   teamId: string | null;
   phone: string | null;
-  zaloUserId?: string | null;
-  zaloLinkedAt?: string | null;
+  messtieThreadId?: string | null;
+  messtieLinkedAt?: string | null;
   discordUserId?: string | null;
   discordUsername?: string | null;
   discordLinkedAt?: string | null;
@@ -1906,7 +1906,7 @@ export default function UsersManagementPage() {
           <div className="space-y-1">
             <Label className="text-xs font-semibold flex items-center gap-1">
               Số điện thoại
-              <span className="text-[10px] text-muted font-normal normal-case">(dùng gửi thông báo Zalo ZNS)</span>
+              <span className="text-[10px] text-muted font-normal normal-case">(dùng gửi thông báo Zalo qua KZ-Messtie)</span>
             </Label>
             <Input
               value={editingUser ? editPhone : createPhone}
@@ -1914,9 +1914,9 @@ export default function UsersManagementPage() {
               placeholder="VD: 0983090189"
               className="text-xs h-9 bg-surface-2 font-mono"
             />
-            {editingUser?.zaloUserId && (
+            {editingUser?.messtieThreadId && (
               <p className="text-[10px] text-emerald-600 font-semibold flex items-center gap-1 pt-0.5">
-                <MessageCircle className="h-3 w-3" /> User đã tự liên kết Zalo (nhận thông báo qua OA miễn phí)
+                <MessageCircle className="h-3 w-3" /> Đã tra được tài khoản Zalo từ SĐT này (nhận thông báo qua KZ-Messtie)
               </p>
             )}
           </div>

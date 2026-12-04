@@ -19,7 +19,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY package.json package-lock.json ./
 COPY prisma ./prisma
 COPY prisma.config.ts ./
-COPY patches ./patches
 RUN npm ci
 
 # --- Stage 2: builder — build Next.js (standalone output) ------------------
@@ -56,9 +55,10 @@ COPY package.json prisma.config.ts tsconfig.json ./
 COPY prisma ./prisma
 COPY src/lib/prisma.ts ./src/lib/prisma.ts
 
-# db push KHÔNG dùng --accept-data-loss: nếu thay đổi schema làm mất dữ liệu thì
-# dừng lại báo lỗi (app không khởi động) thay vì tự xoá cột/bảng.
-CMD ["sh", "-c", "npx prisma db push && npx tsx prisma/seed.ts"]
+# db push LUÔN chạy với --accept-data-loss (theo yêu cầu vận hành): schema đổi làm mất cột/bảng thì
+# vẫn áp dụng, không dừng lại hỏi. Hệ quả: mỗi lần deploy có thể xoá dữ liệu của cột/bảng bị bỏ khỏi
+# schema.prisma — luôn sao lưu DB trước khi deploy thay đổi schema có xoá cột/bảng.
+CMD ["sh", "-c", "npx prisma db push --accept-data-loss && npx tsx prisma/seed.ts"]
 
 # --- Stage 3: runner — image production tối giản ---------------------------
 FROM node:${NODE_VERSION}-bookworm-slim AS runner

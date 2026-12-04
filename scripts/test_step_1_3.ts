@@ -2,7 +2,6 @@
 import { checkRateLimit, resetRateLimit, createRateLimitResponse } from "../src/lib/rate-limit";
 import { GET as healthGet } from "../src/app/api/health/route";
 import { POST as uploadPost } from "../src/app/api/upload/route";
-import { POST as zaloWebhookPost } from "../src/app/api/integrations/zalo/webhook/route";
 import { prisma } from "../src/lib/prisma";
 import { createSession } from "../src/lib/auth";
 import { NextRequest } from "next/server";
@@ -170,21 +169,6 @@ async function runTests() {
     const path = await import("node:path");
     await fs.unlink(path.join(process.cwd(), "public", "uploads", validPngData.files[0].savedFileName)).catch(() => {});
   }
-
-  console.log();
-
-  // --------------------------------------------------------------------------
-  // TEST SUITE 4: Zalo Webhook Security (G0-4)
-  // --------------------------------------------------------------------------
-  console.log("▶ TEST 4: Kiểm tra Bảo Vệ Zalo Webhook");
-
-  // Request không có bất kỳ secret nào -> 401 hoặc 403
-  const badZaloReq = new NextRequest("http://localhost:3000/api/integrations/zalo/webhook", {
-    method: "POST",
-    body: JSON.stringify({ event_name: "test", timestamp: "12345" }),
-  });
-  const badZaloRes = await zaloWebhookPost(badZaloReq);
-  assert(badZaloRes.status === 401 || badZaloRes.status === 403, "Zalo Webhook từ chối request không có secret/chữ ký hợp lệ (HTTP 401/403)");
 
   console.log();
 

@@ -56,6 +56,9 @@ export const PATCH = withApiAuth<{ params: Promise<{ userId: string }> }>(
       role?: string;
       teamId?: string | null;
       phone?: string | null;
+      messtieThreadId?: string | null;
+      messtieLinkedAt?: Date | null;
+      messtieNoZaloPhone?: string | null;
       discordUserId?: string | null;
       discordUsername?: string | null;
       discordLinkedAt?: Date | null;
@@ -75,7 +78,15 @@ export const PATCH = withApiAuth<{ params: Promise<{ userId: string }> }>(
     if (role) updateData.role = role;
     if (isActive !== undefined) updateData.isActive = isActive;
     if (teamId !== undefined) updateData.teamId = teamId;
-    if (phone !== undefined) updateData.phone = phone;
+    if (phone !== undefined) {
+      updateData.phone = phone;
+      // Đổi SĐT → bỏ threadId Zalo đã cache và đánh dấu "không có Zalo" của số cũ (KZ-Messtie tra lại theo số mới)
+      if ((phone || null) !== (target.phone || null)) {
+        updateData.messtieThreadId = null;
+        updateData.messtieLinkedAt = null;
+        updateData.messtieNoZaloPhone = null;
+      }
+    }
 
     if (discordUserId !== undefined) {
       if (discordUserId) {
@@ -102,8 +113,8 @@ export const PATCH = withApiAuth<{ params: Promise<{ userId: string }> }>(
         isActive: true,
         teamId: true,
         phone: true,
-        zaloUserId: true,
-        zaloLinkedAt: true,
+        messtieThreadId: true,
+        messtieLinkedAt: true,
         discordUserId: true,
         discordUsername: true,
         discordLinkedAt: true,

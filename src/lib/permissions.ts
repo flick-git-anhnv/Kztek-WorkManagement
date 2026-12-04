@@ -113,7 +113,7 @@ export const PERMISSION_CATEGORIES: PermissionCategory[] = [
       { key: "email.config", name: "Cấu hình Email & SMTP", description: "Sửa máy chủ gửi email SMTP và gửi email thử nghiệm" },
       { key: "settings.branding", name: "Thương hiệu & Base URL", description: "Sửa tên hệ thống, thông tin công ty, hotline và địa chỉ truy cập ứng dụng (dùng trong link email)" },
       { key: "settings.notifications", name: "Quy tắc Thông báo", description: "Bật/tắt công tắc tổng gửi thông báo và cập nhật thời gian thực" },
-      { key: "settings.zalo", name: "Tích hợp Zalo (ZNS/OA)", description: "Sửa cấu hình Zalo, kết nối OA (OAuth) và gửi tin thử nghiệm" },
+      { key: "settings.zalo", name: "Tích hợp Zalo (KZ-Messtie)", description: "Sửa cấu hình KZ-Messtie và gửi tin Zalo thử nghiệm" },
       { key: "settings.discord", name: "Tích hợp Discord", description: "Sửa cấu hình Bot/Webhook Discord và gửi tin thử nghiệm" },
     ],
   },

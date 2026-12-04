@@ -225,7 +225,7 @@ export function NotificationPreferencesModal({ isOpen, onClose }: NotificationPr
 
             {!systemDefaults.zaloEnabled && (
               <div className="rounded-lg bg-surface-2/60 border border-line p-2.5 text-[11px] text-muted flex items-center gap-1.5">
-                <Info className="h-3.5 w-3.5 shrink-0" /> Hệ thống chưa bật tích hợp Zalo (OA hoặc Zalo cá nhân) — cột Zalo sẽ khả dụng sau khi Quản trị viên cấu hình.
+                <Info className="h-3.5 w-3.5 shrink-0" /> Hệ thống chưa bật tích hợp Zalo (KZ-Messtie) — cột Zalo sẽ khả dụng sau khi Quản trị viên cấu hình.
               </div>
             )}
             {!systemDefaults.discordEnabled && (

@@ -117,8 +117,3 @@ export type DiscordMessageLog = Prisma.DiscordMessageLogModel
  * 
  */
 export type ZaloMessageLog = Prisma.ZaloMessageLogModel
-/**
- * Model ZaloLinkCode
- * 
- */
-export type ZaloLinkCode = Prisma.ZaloLinkCodeModel

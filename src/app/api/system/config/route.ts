@@ -3,7 +3,7 @@ import { z } from "zod";
 import { getSessionUser } from "@/lib/auth";
 import { getMaskedSystemConfigAsync, updateSystemConfigAsync } from "@/lib/system-config";
 import { getSettingsAccess } from "@/lib/settings-access";
-import { PERMISSION_CATEGORIES, SETTINGS_SECTION_PERMISSIONS, SETTINGS_SECTIONS } from "@/lib/permissions";
+import { PERMISSION_CATEGORIES, SETTINGS_SECTION_PERMISSIONS, SETTINGS_SECTIONS, type SettingsSection } from "@/lib/permissions";
 
 function permissionName(key: string): string {
   for (const cat of PERMISSION_CATEGORIES) {
@@ -68,19 +68,6 @@ const updateConfigSchema = z.object({
       enableRealtimeSse: z.boolean().optional(),
     })
     .optional(),
-  zalo: z
-    .object({
-      enabled: z.boolean().optional(),
-      appId: z.string().optional(),
-      appSecret: z.string().optional(),
-      oaId: z.string().optional(),
-      oaSecretKey: z.string().optional(),
-      znsTemplateId: z.string().optional(),
-      notifyOnAssign: z.boolean().optional(),
-      notifyOnStatusChange: z.boolean().optional(),
-      notifyOnComment: z.boolean().optional(),
-    })
-    .optional(),
   discord: z
     .object({
       enabled: z.boolean().optional(),
@@ -133,7 +120,10 @@ export async function POST(req: NextRequest) {
 
     // Mỗi nhóm cấu hình gửi lên phải có quyền sửa tương ứng (ma trận phân quyền)
     const access = await getSettingsAccess(user);
-    const submitted = SETTINGS_SECTIONS.filter((section) => parsed.data[section] !== undefined);
+    // "zalo" (KZ-Messtie) có API lưu riêng (/api/integrations/messtie), không nằm trong cấu hình này
+    const submitted = SETTINGS_SECTIONS.filter(
+      (section): section is Exclude<SettingsSection, "zalo"> => section !== "zalo" && parsed.data[section] !== undefined
+    );
     if (submitted.length === 0) {
       return NextResponse.json({ error: "Không có nhóm cấu hình nào để lưu" }, { status: 400 });
     }

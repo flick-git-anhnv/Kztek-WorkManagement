@@ -70,8 +70,7 @@ export const ModelName = {
   Attachment: 'Attachment',
   SystemSetting: 'SystemSetting',
   DiscordMessageLog: 'DiscordMessageLog',
-  ZaloMessageLog: 'ZaloMessageLog',
-  ZaloLinkCode: 'ZaloLinkCode'
+  ZaloMessageLog: 'ZaloMessageLog'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -103,8 +102,9 @@ export const UserScalarFieldEnum = {
   role: 'role',
   teamId: 'teamId',
   phone: 'phone',
-  zaloUserId: 'zaloUserId',
-  zaloLinkedAt: 'zaloLinkedAt',
+  messtieThreadId: 'messtieThreadId',
+  messtieLinkedAt: 'messtieLinkedAt',
+  messtieNoZaloPhone: 'messtieNoZaloPhone',
   discordUserId: 'discordUserId',
   discordUsername: 'discordUsername',
   discordLinkedAt: 'discordLinkedAt',
@@ -380,24 +380,18 @@ export const SystemSettingScalarFieldEnum = {
   notifyOnStatusChange: 'notifyOnStatusChange',
   notifyOnComment: 'notifyOnComment',
   enableRealtimeSse: 'enableRealtimeSse',
-  enableZaloIntegration: 'enableZaloIntegration',
-  zaloAppId: 'zaloAppId',
-  zaloAppSecret: 'zaloAppSecret',
-  zaloOaId: 'zaloOaId',
-  zaloOaSecretKey: 'zaloOaSecretKey',
-  zaloAccessToken: 'zaloAccessToken',
-  zaloRefreshToken: 'zaloRefreshToken',
-  zaloTokenExpiresAt: 'zaloTokenExpiresAt',
-  zaloZnsTemplateId: 'zaloZnsTemplateId',
-  notifyZaloOnAssign: 'notifyZaloOnAssign',
-  notifyZaloOnStatusChange: 'notifyZaloOnStatusChange',
-  notifyZaloOnComment: 'notifyZaloOnComment',
-  enableZaloPersonal: 'enableZaloPersonal',
-  zaloPersonalCredentials: 'zaloPersonalCredentials',
-  zaloPersonalAccountId: 'zaloPersonalAccountId',
-  zaloPersonalAccountName: 'zaloPersonalAccountName',
-  zaloPersonalLoggedAt: 'zaloPersonalLoggedAt',
-  notifyZaloPersonalOnAssign: 'notifyZaloPersonalOnAssign',
+  enableMesstie: 'enableMesstie',
+  messtieBaseUrl: 'messtieBaseUrl',
+  messtieClientId: 'messtieClientId',
+  messtieClientSecret: 'messtieClientSecret',
+  messtieKeyring: 'messtieKeyring',
+  messtieCurrentKid: 'messtieCurrentKid',
+  messtieNotifyOnAssign: 'messtieNotifyOnAssign',
+  messtieNotifyOnStatusChange: 'messtieNotifyOnStatusChange',
+  messtieNotifyOnComment: 'messtieNotifyOnComment',
+  messtieOverdueReminder: 'messtieOverdueReminder',
+  messtieOverdueHour: 'messtieOverdueHour',
+  messtieOverdueLastRunOn: 'messtieOverdueLastRunOn',
   enableDiscordIntegration: 'enableDiscordIntegration',
   discordClientId: 'discordClientId',
   discordClientSecret: 'discordClientSecret',
@@ -437,10 +431,8 @@ export const ZaloMessageLogScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
   zaloUserId: 'zaloUserId',
-  phone: 'phone',
   channel: 'channel',
   notificationType: 'notificationType',
-  templateId: 'templateId',
   content: 'content',
   status: 'status',
   providerMsgId: 'providerMsgId',
@@ -450,18 +442,6 @@ export const ZaloMessageLogScalarFieldEnum = {
 } as const
 
 export type ZaloMessageLogScalarFieldEnum = (typeof ZaloMessageLogScalarFieldEnum)[keyof typeof ZaloMessageLogScalarFieldEnum]
-
-
-export const ZaloLinkCodeScalarFieldEnum = {
-  id: 'id',
-  code: 'code',
-  userId: 'userId',
-  expiresAt: 'expiresAt',
-  consumedAt: 'consumedAt',
-  createdAt: 'createdAt'
-} as const
-
-export type ZaloLinkCodeScalarFieldEnum = (typeof ZaloLinkCodeScalarFieldEnum)[keyof typeof ZaloLinkCodeScalarFieldEnum]
 
 
 export const SortOrder = {

@@ -7,8 +7,7 @@ import {
   sendTaskCommentEmail,
   sendTaskMentionEmail,
 } from "@/lib/mail";
-import { notifyUserViaZalo } from "@/lib/zalo/notify";
-import { notifyUserViaZaloPersonal } from "@/lib/zalo/personal";
+import { notifyUserViaMesstie } from "@/lib/messtie/notify";
 import { notifyUserViaDiscordDM, broadcastDiscordWebhook } from "@/lib/discord/notify";
 import { getUserNotificationPreference, isChannelEnabledForEvent } from "@/lib/notification-preferences";
 
@@ -181,7 +180,7 @@ class NotificationQueue {
         }),
         prisma.user.findUnique({
           where: { id: job.assigneeId },
-          select: { id: true, name: true, email: true, phone: true, zaloUserId: true, discordUserId: true },
+          select: { id: true, name: true, email: true, phone: true, messtieThreadId: true, discordUserId: true },
         }),
         prisma.user.findUnique({
           where: { id: job.actorId },
@@ -248,10 +247,9 @@ class NotificationQueue {
         });
       }
 
-      // 4. Gửi Zalo (OA/ZNS) — chỉ khi user không tắt kênh Zalo cho loại này (công tắc tổng được check trong notifyUserViaZalo)
+      // 4. Gửi Zalo qua KZ-Messtie (tin 1-1, kèm link việc) — chỉ khi user không tắt kênh Zalo cho loại này
       if (isChannelEnabledForEvent(pref, "zalo", "ASSIGNED")) {
-        // Ưu tiên Zalo cá nhân (gửi theo SĐT member, kèm link việc); chỉ khi không gửi được mới dùng OA/ZNS để tránh nhận trùng
-        const sentPersonal = await notifyUserViaZaloPersonal(assignee, {
+        await notifyUserViaMesstie(assignee, {
           type: "ASSIGNED",
           title: notifyTitle,
           message: [
@@ -264,13 +262,6 @@ class NotificationQueue {
             .join("\n"),
           link: directTaskUrl,
         });
-        if (!sentPersonal) {
-          await notifyUserViaZalo(assignee, {
-            type: "ASSIGNED",
-            title: notifyTitle,
-            message: notifyMessage,
-          });
-        }
       }
 
       // 5. Gửi DM Discord cá nhân — chỉ khi user không tắt kênh Discord cho loại này
@@ -319,8 +310,8 @@ class NotificationQueue {
             title: true,
             assigneeId: true,
             creatorId: true,
-            assignee: { select: { id: true, name: true, email: true, phone: true, zaloUserId: true, discordUserId: true } },
-            creator: { select: { id: true, name: true, email: true, phone: true, zaloUserId: true, discordUserId: true } },
+            assignee: { select: { id: true, name: true, email: true, phone: true, messtieThreadId: true, discordUserId: true } },
+            creator: { select: { id: true, name: true, email: true, phone: true, messtieThreadId: true, discordUserId: true } },
           },
         }),
         prisma.user.findUnique({
@@ -336,7 +327,7 @@ class NotificationQueue {
       if (!task || !actor || !project) return;
 
       const directTaskUrl = `${getAppBaseUrl()}/projects/${project.id}/board?taskId=${task.id}`;
-      const recipientsToNotify = new Map<string, { id: string; name: string; email: string; phone: string | null; zaloUserId: string | null; discordUserId: string | null }>();
+      const recipientsToNotify = new Map<string, { id: string; name: string; email: string; phone: string | null; messtieThreadId: string | null; discordUserId: string | null }>();
 
       if (task.assignee && task.assignee.id !== actor.id) {
         recipientsToNotify.set(task.assignee.id, task.assignee);
@@ -384,7 +375,7 @@ class NotificationQueue {
         }
 
         if (isChannelEnabledForEvent(pref, "zalo", "STATUS_CHANGED")) {
-          await notifyUserViaZalo(recipient, {
+          await notifyUserViaMesstie(recipient, {
             type: "STATUS_CHANGED",
             title: notifyTitle,
             message: notifyMessage,
@@ -452,7 +443,7 @@ class NotificationQueue {
         }),
         prisma.user.findMany({
           where: { id: { in: uniqueRecipientIds } },
-          select: { id: true, name: true, email: true, phone: true, zaloUserId: true, discordUserId: true },
+          select: { id: true, name: true, email: true, phone: true, messtieThreadId: true, discordUserId: true },
         }),
       ]);
 
@@ -500,7 +491,7 @@ class NotificationQueue {
         }
 
         if (isChannelEnabledForEvent(pref, "zalo", "MENTIONED")) {
-          await notifyUserViaZalo(recipient, {
+          await notifyUserViaMesstie(recipient, {
             type: "MENTIONED",
             title: notifyTitle,
             message: notifyMessage,
@@ -542,8 +533,8 @@ class NotificationQueue {
             id: true,
             number: true,
             title: true,
-            assignee: { select: { id: true, name: true, email: true, phone: true, zaloUserId: true, discordUserId: true } },
-            creator: { select: { id: true, name: true, email: true, phone: true, zaloUserId: true, discordUserId: true } },
+            assignee: { select: { id: true, name: true, email: true, phone: true, messtieThreadId: true, discordUserId: true } },
+            creator: { select: { id: true, name: true, email: true, phone: true, messtieThreadId: true, discordUserId: true } },
           },
         }),
         prisma.user.findUnique({
@@ -560,7 +551,7 @@ class NotificationQueue {
 
       const directTaskUrl = `${getAppBaseUrl()}/projects/${project.id}/board?taskId=${task.id}`;
       const excludeSet = new Set(job.excludeUserIds || []);
-      const recipients = new Map<string, { id: string; name: string; email: string; phone: string | null; zaloUserId: string | null; discordUserId: string | null }>();
+      const recipients = new Map<string, { id: string; name: string; email: string; phone: string | null; messtieThreadId: string | null; discordUserId: string | null }>();
 
       if (task.assignee && task.assignee.id !== author.id && !excludeSet.has(task.assignee.id)) {
         recipients.set(task.assignee.id, task.assignee);
@@ -607,7 +598,7 @@ class NotificationQueue {
         }
 
         if (isChannelEnabledForEvent(pref, "zalo", "COMMENTED")) {
-          await notifyUserViaZalo(recipient, {
+          await notifyUserViaMesstie(recipient, {
             type: "COMMENTED",
             title: notifyTitle,
             message: notifyMessage,

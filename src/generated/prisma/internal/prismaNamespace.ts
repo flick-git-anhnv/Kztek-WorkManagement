@@ -416,8 +416,7 @@ export const ModelName = {
   Attachment: 'Attachment',
   SystemSetting: 'SystemSetting',
   DiscordMessageLog: 'DiscordMessageLog',
-  ZaloMessageLog: 'ZaloMessageLog',
-  ZaloLinkCode: 'ZaloLinkCode'
+  ZaloMessageLog: 'ZaloMessageLog'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -433,7 +432,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "userNotificationPreference" | "team" | "roleDefinition" | "notification" | "project" | "projectMember" | "sprint" | "task" | "label" | "taskLabel" | "subtask" | "comment" | "activity" | "customerTicket" | "ticketComment" | "attachment" | "systemSetting" | "discordMessageLog" | "zaloMessageLog" | "zaloLinkCode"
+    modelProps: "user" | "userNotificationPreference" | "team" | "roleDefinition" | "notification" | "project" | "projectMember" | "sprint" | "task" | "label" | "taskLabel" | "subtask" | "comment" | "activity" | "customerTicket" | "ticketComment" | "attachment" | "systemSetting" | "discordMessageLog" | "zaloMessageLog"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1917,80 +1916,6 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
-    ZaloLinkCode: {
-      payload: Prisma.$ZaloLinkCodePayload<ExtArgs>
-      fields: Prisma.ZaloLinkCodeFieldRefs
-      operations: {
-        findUnique: {
-          args: Prisma.ZaloLinkCodeFindUniqueArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$ZaloLinkCodePayload> | null
-        }
-        findUniqueOrThrow: {
-          args: Prisma.ZaloLinkCodeFindUniqueOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$ZaloLinkCodePayload>
-        }
-        findFirst: {
-          args: Prisma.ZaloLinkCodeFindFirstArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$ZaloLinkCodePayload> | null
-        }
-        findFirstOrThrow: {
-          args: Prisma.ZaloLinkCodeFindFirstOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$ZaloLinkCodePayload>
-        }
-        findMany: {
-          args: Prisma.ZaloLinkCodeFindManyArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$ZaloLinkCodePayload>[]
-        }
-        create: {
-          args: Prisma.ZaloLinkCodeCreateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$ZaloLinkCodePayload>
-        }
-        createMany: {
-          args: Prisma.ZaloLinkCodeCreateManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        createManyAndReturn: {
-          args: Prisma.ZaloLinkCodeCreateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$ZaloLinkCodePayload>[]
-        }
-        delete: {
-          args: Prisma.ZaloLinkCodeDeleteArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$ZaloLinkCodePayload>
-        }
-        update: {
-          args: Prisma.ZaloLinkCodeUpdateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$ZaloLinkCodePayload>
-        }
-        deleteMany: {
-          args: Prisma.ZaloLinkCodeDeleteManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        updateMany: {
-          args: Prisma.ZaloLinkCodeUpdateManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        updateManyAndReturn: {
-          args: Prisma.ZaloLinkCodeUpdateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$ZaloLinkCodePayload>[]
-        }
-        upsert: {
-          args: Prisma.ZaloLinkCodeUpsertArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$ZaloLinkCodePayload>
-        }
-        aggregate: {
-          args: Prisma.ZaloLinkCodeAggregateArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.AggregateZaloLinkCode>
-        }
-        groupBy: {
-          args: Prisma.ZaloLinkCodeGroupByArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.ZaloLinkCodeGroupByOutputType>[]
-        }
-        count: {
-          args: Prisma.ZaloLinkCodeCountArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.ZaloLinkCodeCountAggregateOutputType> | number
-        }
-      }
-    }
   }
 } & {
   other: {
@@ -2043,8 +1968,9 @@ export const UserScalarFieldEnum = {
   role: 'role',
   teamId: 'teamId',
   phone: 'phone',
-  zaloUserId: 'zaloUserId',
-  zaloLinkedAt: 'zaloLinkedAt',
+  messtieThreadId: 'messtieThreadId',
+  messtieLinkedAt: 'messtieLinkedAt',
+  messtieNoZaloPhone: 'messtieNoZaloPhone',
   discordUserId: 'discordUserId',
   discordUsername: 'discordUsername',
   discordLinkedAt: 'discordLinkedAt',
@@ -2320,24 +2246,18 @@ export const SystemSettingScalarFieldEnum = {
   notifyOnStatusChange: 'notifyOnStatusChange',
   notifyOnComment: 'notifyOnComment',
   enableRealtimeSse: 'enableRealtimeSse',
-  enableZaloIntegration: 'enableZaloIntegration',
-  zaloAppId: 'zaloAppId',
-  zaloAppSecret: 'zaloAppSecret',
-  zaloOaId: 'zaloOaId',
-  zaloOaSecretKey: 'zaloOaSecretKey',
-  zaloAccessToken: 'zaloAccessToken',
-  zaloRefreshToken: 'zaloRefreshToken',
-  zaloTokenExpiresAt: 'zaloTokenExpiresAt',
-  zaloZnsTemplateId: 'zaloZnsTemplateId',
-  notifyZaloOnAssign: 'notifyZaloOnAssign',
-  notifyZaloOnStatusChange: 'notifyZaloOnStatusChange',
-  notifyZaloOnComment: 'notifyZaloOnComment',
-  enableZaloPersonal: 'enableZaloPersonal',
-  zaloPersonalCredentials: 'zaloPersonalCredentials',
-  zaloPersonalAccountId: 'zaloPersonalAccountId',
-  zaloPersonalAccountName: 'zaloPersonalAccountName',
-  zaloPersonalLoggedAt: 'zaloPersonalLoggedAt',
-  notifyZaloPersonalOnAssign: 'notifyZaloPersonalOnAssign',
+  enableMesstie: 'enableMesstie',
+  messtieBaseUrl: 'messtieBaseUrl',
+  messtieClientId: 'messtieClientId',
+  messtieClientSecret: 'messtieClientSecret',
+  messtieKeyring: 'messtieKeyring',
+  messtieCurrentKid: 'messtieCurrentKid',
+  messtieNotifyOnAssign: 'messtieNotifyOnAssign',
+  messtieNotifyOnStatusChange: 'messtieNotifyOnStatusChange',
+  messtieNotifyOnComment: 'messtieNotifyOnComment',
+  messtieOverdueReminder: 'messtieOverdueReminder',
+  messtieOverdueHour: 'messtieOverdueHour',
+  messtieOverdueLastRunOn: 'messtieOverdueLastRunOn',
   enableDiscordIntegration: 'enableDiscordIntegration',
   discordClientId: 'discordClientId',
   discordClientSecret: 'discordClientSecret',
@@ -2377,10 +2297,8 @@ export const ZaloMessageLogScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
   zaloUserId: 'zaloUserId',
-  phone: 'phone',
   channel: 'channel',
   notificationType: 'notificationType',
-  templateId: 'templateId',
   content: 'content',
   status: 'status',
   providerMsgId: 'providerMsgId',
@@ -2390,18 +2308,6 @@ export const ZaloMessageLogScalarFieldEnum = {
 } as const
 
 export type ZaloMessageLogScalarFieldEnum = (typeof ZaloMessageLogScalarFieldEnum)[keyof typeof ZaloMessageLogScalarFieldEnum]
-
-
-export const ZaloLinkCodeScalarFieldEnum = {
-  id: 'id',
-  code: 'code',
-  userId: 'userId',
-  expiresAt: 'expiresAt',
-  consumedAt: 'consumedAt',
-  createdAt: 'createdAt'
-} as const
-
-export type ZaloLinkCodeScalarFieldEnum = (typeof ZaloLinkCodeScalarFieldEnum)[keyof typeof ZaloLinkCodeScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -2667,7 +2573,6 @@ export type GlobalOmitConfig = {
   systemSetting?: Prisma.SystemSettingOmit
   discordMessageLog?: Prisma.DiscordMessageLogOmit
   zaloMessageLog?: Prisma.ZaloMessageLogOmit
-  zaloLinkCode?: Prisma.ZaloLinkCodeOmit
 }
 
 /* Types for Logging */
