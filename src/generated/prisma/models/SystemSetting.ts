@@ -28,10 +28,12 @@ export type AggregateSystemSetting = {
 
 export type SystemSettingAvgAggregateOutputType = {
   smtpPort: number | null
+  messtieOverdueHour: number | null
 }
 
 export type SystemSettingSumAggregateOutputType = {
   smtpPort: number | null
+  messtieOverdueHour: number | null
 }
 
 export type SystemSettingMinAggregateOutputType = {
@@ -53,24 +55,18 @@ export type SystemSettingMinAggregateOutputType = {
   notifyOnStatusChange: boolean | null
   notifyOnComment: boolean | null
   enableRealtimeSse: boolean | null
-  enableZaloIntegration: boolean | null
-  zaloAppId: string | null
-  zaloAppSecret: string | null
-  zaloOaId: string | null
-  zaloOaSecretKey: string | null
-  zaloAccessToken: string | null
-  zaloRefreshToken: string | null
-  zaloTokenExpiresAt: Date | null
-  zaloZnsTemplateId: string | null
-  notifyZaloOnAssign: boolean | null
-  notifyZaloOnStatusChange: boolean | null
-  notifyZaloOnComment: boolean | null
-  enableZaloPersonal: boolean | null
-  zaloPersonalCredentials: string | null
-  zaloPersonalAccountId: string | null
-  zaloPersonalAccountName: string | null
-  zaloPersonalLoggedAt: Date | null
-  notifyZaloPersonalOnAssign: boolean | null
+  enableMesstie: boolean | null
+  messtieBaseUrl: string | null
+  messtieClientId: string | null
+  messtieClientSecret: string | null
+  messtieKeyring: string | null
+  messtieCurrentKid: string | null
+  messtieNotifyOnAssign: boolean | null
+  messtieNotifyOnStatusChange: boolean | null
+  messtieNotifyOnComment: boolean | null
+  messtieOverdueReminder: boolean | null
+  messtieOverdueHour: number | null
+  messtieOverdueLastRunOn: string | null
   enableDiscordIntegration: boolean | null
   discordClientId: string | null
   discordClientSecret: string | null
@@ -105,24 +101,18 @@ export type SystemSettingMaxAggregateOutputType = {
   notifyOnStatusChange: boolean | null
   notifyOnComment: boolean | null
   enableRealtimeSse: boolean | null
-  enableZaloIntegration: boolean | null
-  zaloAppId: string | null
-  zaloAppSecret: string | null
-  zaloOaId: string | null
-  zaloOaSecretKey: string | null
-  zaloAccessToken: string | null
-  zaloRefreshToken: string | null
-  zaloTokenExpiresAt: Date | null
-  zaloZnsTemplateId: string | null
-  notifyZaloOnAssign: boolean | null
-  notifyZaloOnStatusChange: boolean | null
-  notifyZaloOnComment: boolean | null
-  enableZaloPersonal: boolean | null
-  zaloPersonalCredentials: string | null
-  zaloPersonalAccountId: string | null
-  zaloPersonalAccountName: string | null
-  zaloPersonalLoggedAt: Date | null
-  notifyZaloPersonalOnAssign: boolean | null
+  enableMesstie: boolean | null
+  messtieBaseUrl: string | null
+  messtieClientId: string | null
+  messtieClientSecret: string | null
+  messtieKeyring: string | null
+  messtieCurrentKid: string | null
+  messtieNotifyOnAssign: boolean | null
+  messtieNotifyOnStatusChange: boolean | null
+  messtieNotifyOnComment: boolean | null
+  messtieOverdueReminder: boolean | null
+  messtieOverdueHour: number | null
+  messtieOverdueLastRunOn: string | null
   enableDiscordIntegration: boolean | null
   discordClientId: string | null
   discordClientSecret: string | null
@@ -157,24 +147,18 @@ export type SystemSettingCountAggregateOutputType = {
   notifyOnStatusChange: number
   notifyOnComment: number
   enableRealtimeSse: number
-  enableZaloIntegration: number
-  zaloAppId: number
-  zaloAppSecret: number
-  zaloOaId: number
-  zaloOaSecretKey: number
-  zaloAccessToken: number
-  zaloRefreshToken: number
-  zaloTokenExpiresAt: number
-  zaloZnsTemplateId: number
-  notifyZaloOnAssign: number
-  notifyZaloOnStatusChange: number
-  notifyZaloOnComment: number
-  enableZaloPersonal: number
-  zaloPersonalCredentials: number
-  zaloPersonalAccountId: number
-  zaloPersonalAccountName: number
-  zaloPersonalLoggedAt: number
-  notifyZaloPersonalOnAssign: number
+  enableMesstie: number
+  messtieBaseUrl: number
+  messtieClientId: number
+  messtieClientSecret: number
+  messtieKeyring: number
+  messtieCurrentKid: number
+  messtieNotifyOnAssign: number
+  messtieNotifyOnStatusChange: number
+  messtieNotifyOnComment: number
+  messtieOverdueReminder: number
+  messtieOverdueHour: number
+  messtieOverdueLastRunOn: number
   enableDiscordIntegration: number
   discordClientId: number
   discordClientSecret: number
@@ -194,10 +178,12 @@ export type SystemSettingCountAggregateOutputType = {
 
 export type SystemSettingAvgAggregateInputType = {
   smtpPort?: true
+  messtieOverdueHour?: true
 }
 
 export type SystemSettingSumAggregateInputType = {
   smtpPort?: true
+  messtieOverdueHour?: true
 }
 
 export type SystemSettingMinAggregateInputType = {
@@ -219,24 +205,18 @@ export type SystemSettingMinAggregateInputType = {
   notifyOnStatusChange?: true
   notifyOnComment?: true
   enableRealtimeSse?: true
-  enableZaloIntegration?: true
-  zaloAppId?: true
-  zaloAppSecret?: true
-  zaloOaId?: true
-  zaloOaSecretKey?: true
-  zaloAccessToken?: true
-  zaloRefreshToken?: true
-  zaloTokenExpiresAt?: true
-  zaloZnsTemplateId?: true
-  notifyZaloOnAssign?: true
-  notifyZaloOnStatusChange?: true
-  notifyZaloOnComment?: true
-  enableZaloPersonal?: true
-  zaloPersonalCredentials?: true
-  zaloPersonalAccountId?: true
-  zaloPersonalAccountName?: true
-  zaloPersonalLoggedAt?: true
-  notifyZaloPersonalOnAssign?: true
+  enableMesstie?: true
+  messtieBaseUrl?: true
+  messtieClientId?: true
+  messtieClientSecret?: true
+  messtieKeyring?: true
+  messtieCurrentKid?: true
+  messtieNotifyOnAssign?: true
+  messtieNotifyOnStatusChange?: true
+  messtieNotifyOnComment?: true
+  messtieOverdueReminder?: true
+  messtieOverdueHour?: true
+  messtieOverdueLastRunOn?: true
   enableDiscordIntegration?: true
   discordClientId?: true
   discordClientSecret?: true
@@ -271,24 +251,18 @@ export type SystemSettingMaxAggregateInputType = {
   notifyOnStatusChange?: true
   notifyOnComment?: true
   enableRealtimeSse?: true
-  enableZaloIntegration?: true
-  zaloAppId?: true
-  zaloAppSecret?: true
-  zaloOaId?: true
-  zaloOaSecretKey?: true
-  zaloAccessToken?: true
-  zaloRefreshToken?: true
-  zaloTokenExpiresAt?: true
-  zaloZnsTemplateId?: true
-  notifyZaloOnAssign?: true
-  notifyZaloOnStatusChange?: true
-  notifyZaloOnComment?: true
-  enableZaloPersonal?: true
-  zaloPersonalCredentials?: true
-  zaloPersonalAccountId?: true
-  zaloPersonalAccountName?: true
-  zaloPersonalLoggedAt?: true
-  notifyZaloPersonalOnAssign?: true
+  enableMesstie?: true
+  messtieBaseUrl?: true
+  messtieClientId?: true
+  messtieClientSecret?: true
+  messtieKeyring?: true
+  messtieCurrentKid?: true
+  messtieNotifyOnAssign?: true
+  messtieNotifyOnStatusChange?: true
+  messtieNotifyOnComment?: true
+  messtieOverdueReminder?: true
+  messtieOverdueHour?: true
+  messtieOverdueLastRunOn?: true
   enableDiscordIntegration?: true
   discordClientId?: true
   discordClientSecret?: true
@@ -323,24 +297,18 @@ export type SystemSettingCountAggregateInputType = {
   notifyOnStatusChange?: true
   notifyOnComment?: true
   enableRealtimeSse?: true
-  enableZaloIntegration?: true
-  zaloAppId?: true
-  zaloAppSecret?: true
-  zaloOaId?: true
-  zaloOaSecretKey?: true
-  zaloAccessToken?: true
-  zaloRefreshToken?: true
-  zaloTokenExpiresAt?: true
-  zaloZnsTemplateId?: true
-  notifyZaloOnAssign?: true
-  notifyZaloOnStatusChange?: true
-  notifyZaloOnComment?: true
-  enableZaloPersonal?: true
-  zaloPersonalCredentials?: true
-  zaloPersonalAccountId?: true
-  zaloPersonalAccountName?: true
-  zaloPersonalLoggedAt?: true
-  notifyZaloPersonalOnAssign?: true
+  enableMesstie?: true
+  messtieBaseUrl?: true
+  messtieClientId?: true
+  messtieClientSecret?: true
+  messtieKeyring?: true
+  messtieCurrentKid?: true
+  messtieNotifyOnAssign?: true
+  messtieNotifyOnStatusChange?: true
+  messtieNotifyOnComment?: true
+  messtieOverdueReminder?: true
+  messtieOverdueHour?: true
+  messtieOverdueLastRunOn?: true
   enableDiscordIntegration?: true
   discordClientId?: true
   discordClientSecret?: true
@@ -462,24 +430,18 @@ export type SystemSettingGroupByOutputType = {
   notifyOnStatusChange: boolean
   notifyOnComment: boolean
   enableRealtimeSse: boolean
-  enableZaloIntegration: boolean
-  zaloAppId: string | null
-  zaloAppSecret: string | null
-  zaloOaId: string | null
-  zaloOaSecretKey: string | null
-  zaloAccessToken: string | null
-  zaloRefreshToken: string | null
-  zaloTokenExpiresAt: Date | null
-  zaloZnsTemplateId: string | null
-  notifyZaloOnAssign: boolean
-  notifyZaloOnStatusChange: boolean
-  notifyZaloOnComment: boolean
-  enableZaloPersonal: boolean
-  zaloPersonalCredentials: string | null
-  zaloPersonalAccountId: string | null
-  zaloPersonalAccountName: string | null
-  zaloPersonalLoggedAt: Date | null
-  notifyZaloPersonalOnAssign: boolean
+  enableMesstie: boolean
+  messtieBaseUrl: string | null
+  messtieClientId: string | null
+  messtieClientSecret: string | null
+  messtieKeyring: string | null
+  messtieCurrentKid: string | null
+  messtieNotifyOnAssign: boolean
+  messtieNotifyOnStatusChange: boolean
+  messtieNotifyOnComment: boolean
+  messtieOverdueReminder: boolean
+  messtieOverdueHour: number
+  messtieOverdueLastRunOn: string | null
   enableDiscordIntegration: boolean
   discordClientId: string | null
   discordClientSecret: string | null
@@ -537,24 +499,18 @@ export type SystemSettingWhereInput = {
   notifyOnStatusChange?: Prisma.BoolFilter<"SystemSetting"> | boolean
   notifyOnComment?: Prisma.BoolFilter<"SystemSetting"> | boolean
   enableRealtimeSse?: Prisma.BoolFilter<"SystemSetting"> | boolean
-  enableZaloIntegration?: Prisma.BoolFilter<"SystemSetting"> | boolean
-  zaloAppId?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
-  zaloAppSecret?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
-  zaloOaId?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
-  zaloOaSecretKey?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
-  zaloAccessToken?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
-  zaloRefreshToken?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
-  zaloTokenExpiresAt?: Prisma.DateTimeNullableFilter<"SystemSetting"> | Date | string | null
-  zaloZnsTemplateId?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
-  notifyZaloOnAssign?: Prisma.BoolFilter<"SystemSetting"> | boolean
-  notifyZaloOnStatusChange?: Prisma.BoolFilter<"SystemSetting"> | boolean
-  notifyZaloOnComment?: Prisma.BoolFilter<"SystemSetting"> | boolean
-  enableZaloPersonal?: Prisma.BoolFilter<"SystemSetting"> | boolean
-  zaloPersonalCredentials?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
-  zaloPersonalAccountId?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
-  zaloPersonalAccountName?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
-  zaloPersonalLoggedAt?: Prisma.DateTimeNullableFilter<"SystemSetting"> | Date | string | null
-  notifyZaloPersonalOnAssign?: Prisma.BoolFilter<"SystemSetting"> | boolean
+  enableMesstie?: Prisma.BoolFilter<"SystemSetting"> | boolean
+  messtieBaseUrl?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
+  messtieClientId?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
+  messtieClientSecret?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
+  messtieKeyring?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
+  messtieCurrentKid?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
+  messtieNotifyOnAssign?: Prisma.BoolFilter<"SystemSetting"> | boolean
+  messtieNotifyOnStatusChange?: Prisma.BoolFilter<"SystemSetting"> | boolean
+  messtieNotifyOnComment?: Prisma.BoolFilter<"SystemSetting"> | boolean
+  messtieOverdueReminder?: Prisma.BoolFilter<"SystemSetting"> | boolean
+  messtieOverdueHour?: Prisma.IntFilter<"SystemSetting"> | number
+  messtieOverdueLastRunOn?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
   enableDiscordIntegration?: Prisma.BoolFilter<"SystemSetting"> | boolean
   discordClientId?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
   discordClientSecret?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
@@ -589,24 +545,18 @@ export type SystemSettingOrderByWithRelationInput = {
   notifyOnStatusChange?: Prisma.SortOrder
   notifyOnComment?: Prisma.SortOrder
   enableRealtimeSse?: Prisma.SortOrder
-  enableZaloIntegration?: Prisma.SortOrder
-  zaloAppId?: Prisma.SortOrderInput | Prisma.SortOrder
-  zaloAppSecret?: Prisma.SortOrderInput | Prisma.SortOrder
-  zaloOaId?: Prisma.SortOrderInput | Prisma.SortOrder
-  zaloOaSecretKey?: Prisma.SortOrderInput | Prisma.SortOrder
-  zaloAccessToken?: Prisma.SortOrderInput | Prisma.SortOrder
-  zaloRefreshToken?: Prisma.SortOrderInput | Prisma.SortOrder
-  zaloTokenExpiresAt?: Prisma.SortOrderInput | Prisma.SortOrder
-  zaloZnsTemplateId?: Prisma.SortOrderInput | Prisma.SortOrder
-  notifyZaloOnAssign?: Prisma.SortOrder
-  notifyZaloOnStatusChange?: Prisma.SortOrder
-  notifyZaloOnComment?: Prisma.SortOrder
-  enableZaloPersonal?: Prisma.SortOrder
-  zaloPersonalCredentials?: Prisma.SortOrderInput | Prisma.SortOrder
-  zaloPersonalAccountId?: Prisma.SortOrderInput | Prisma.SortOrder
-  zaloPersonalAccountName?: Prisma.SortOrderInput | Prisma.SortOrder
-  zaloPersonalLoggedAt?: Prisma.SortOrderInput | Prisma.SortOrder
-  notifyZaloPersonalOnAssign?: Prisma.SortOrder
+  enableMesstie?: Prisma.SortOrder
+  messtieBaseUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  messtieClientId?: Prisma.SortOrderInput | Prisma.SortOrder
+  messtieClientSecret?: Prisma.SortOrderInput | Prisma.SortOrder
+  messtieKeyring?: Prisma.SortOrderInput | Prisma.SortOrder
+  messtieCurrentKid?: Prisma.SortOrderInput | Prisma.SortOrder
+  messtieNotifyOnAssign?: Prisma.SortOrder
+  messtieNotifyOnStatusChange?: Prisma.SortOrder
+  messtieNotifyOnComment?: Prisma.SortOrder
+  messtieOverdueReminder?: Prisma.SortOrder
+  messtieOverdueHour?: Prisma.SortOrder
+  messtieOverdueLastRunOn?: Prisma.SortOrderInput | Prisma.SortOrder
   enableDiscordIntegration?: Prisma.SortOrder
   discordClientId?: Prisma.SortOrderInput | Prisma.SortOrder
   discordClientSecret?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -644,24 +594,18 @@ export type SystemSettingWhereUniqueInput = Prisma.AtLeast<{
   notifyOnStatusChange?: Prisma.BoolFilter<"SystemSetting"> | boolean
   notifyOnComment?: Prisma.BoolFilter<"SystemSetting"> | boolean
   enableRealtimeSse?: Prisma.BoolFilter<"SystemSetting"> | boolean
-  enableZaloIntegration?: Prisma.BoolFilter<"SystemSetting"> | boolean
-  zaloAppId?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
-  zaloAppSecret?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
-  zaloOaId?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
-  zaloOaSecretKey?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
-  zaloAccessToken?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
-  zaloRefreshToken?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
-  zaloTokenExpiresAt?: Prisma.DateTimeNullableFilter<"SystemSetting"> | Date | string | null
-  zaloZnsTemplateId?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
-  notifyZaloOnAssign?: Prisma.BoolFilter<"SystemSetting"> | boolean
-  notifyZaloOnStatusChange?: Prisma.BoolFilter<"SystemSetting"> | boolean
-  notifyZaloOnComment?: Prisma.BoolFilter<"SystemSetting"> | boolean
-  enableZaloPersonal?: Prisma.BoolFilter<"SystemSetting"> | boolean
-  zaloPersonalCredentials?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
-  zaloPersonalAccountId?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
-  zaloPersonalAccountName?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
-  zaloPersonalLoggedAt?: Prisma.DateTimeNullableFilter<"SystemSetting"> | Date | string | null
-  notifyZaloPersonalOnAssign?: Prisma.BoolFilter<"SystemSetting"> | boolean
+  enableMesstie?: Prisma.BoolFilter<"SystemSetting"> | boolean
+  messtieBaseUrl?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
+  messtieClientId?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
+  messtieClientSecret?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
+  messtieKeyring?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
+  messtieCurrentKid?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
+  messtieNotifyOnAssign?: Prisma.BoolFilter<"SystemSetting"> | boolean
+  messtieNotifyOnStatusChange?: Prisma.BoolFilter<"SystemSetting"> | boolean
+  messtieNotifyOnComment?: Prisma.BoolFilter<"SystemSetting"> | boolean
+  messtieOverdueReminder?: Prisma.BoolFilter<"SystemSetting"> | boolean
+  messtieOverdueHour?: Prisma.IntFilter<"SystemSetting"> | number
+  messtieOverdueLastRunOn?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
   enableDiscordIntegration?: Prisma.BoolFilter<"SystemSetting"> | boolean
   discordClientId?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
   discordClientSecret?: Prisma.StringNullableFilter<"SystemSetting"> | string | null
@@ -696,24 +640,18 @@ export type SystemSettingOrderByWithAggregationInput = {
   notifyOnStatusChange?: Prisma.SortOrder
   notifyOnComment?: Prisma.SortOrder
   enableRealtimeSse?: Prisma.SortOrder
-  enableZaloIntegration?: Prisma.SortOrder
-  zaloAppId?: Prisma.SortOrderInput | Prisma.SortOrder
-  zaloAppSecret?: Prisma.SortOrderInput | Prisma.SortOrder
-  zaloOaId?: Prisma.SortOrderInput | Prisma.SortOrder
-  zaloOaSecretKey?: Prisma.SortOrderInput | Prisma.SortOrder
-  zaloAccessToken?: Prisma.SortOrderInput | Prisma.SortOrder
-  zaloRefreshToken?: Prisma.SortOrderInput | Prisma.SortOrder
-  zaloTokenExpiresAt?: Prisma.SortOrderInput | Prisma.SortOrder
-  zaloZnsTemplateId?: Prisma.SortOrderInput | Prisma.SortOrder
-  notifyZaloOnAssign?: Prisma.SortOrder
-  notifyZaloOnStatusChange?: Prisma.SortOrder
-  notifyZaloOnComment?: Prisma.SortOrder
-  enableZaloPersonal?: Prisma.SortOrder
-  zaloPersonalCredentials?: Prisma.SortOrderInput | Prisma.SortOrder
-  zaloPersonalAccountId?: Prisma.SortOrderInput | Prisma.SortOrder
-  zaloPersonalAccountName?: Prisma.SortOrderInput | Prisma.SortOrder
-  zaloPersonalLoggedAt?: Prisma.SortOrderInput | Prisma.SortOrder
-  notifyZaloPersonalOnAssign?: Prisma.SortOrder
+  enableMesstie?: Prisma.SortOrder
+  messtieBaseUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  messtieClientId?: Prisma.SortOrderInput | Prisma.SortOrder
+  messtieClientSecret?: Prisma.SortOrderInput | Prisma.SortOrder
+  messtieKeyring?: Prisma.SortOrderInput | Prisma.SortOrder
+  messtieCurrentKid?: Prisma.SortOrderInput | Prisma.SortOrder
+  messtieNotifyOnAssign?: Prisma.SortOrder
+  messtieNotifyOnStatusChange?: Prisma.SortOrder
+  messtieNotifyOnComment?: Prisma.SortOrder
+  messtieOverdueReminder?: Prisma.SortOrder
+  messtieOverdueHour?: Prisma.SortOrder
+  messtieOverdueLastRunOn?: Prisma.SortOrderInput | Prisma.SortOrder
   enableDiscordIntegration?: Prisma.SortOrder
   discordClientId?: Prisma.SortOrderInput | Prisma.SortOrder
   discordClientSecret?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -756,24 +694,18 @@ export type SystemSettingScalarWhereWithAggregatesInput = {
   notifyOnStatusChange?: Prisma.BoolWithAggregatesFilter<"SystemSetting"> | boolean
   notifyOnComment?: Prisma.BoolWithAggregatesFilter<"SystemSetting"> | boolean
   enableRealtimeSse?: Prisma.BoolWithAggregatesFilter<"SystemSetting"> | boolean
-  enableZaloIntegration?: Prisma.BoolWithAggregatesFilter<"SystemSetting"> | boolean
-  zaloAppId?: Prisma.StringNullableWithAggregatesFilter<"SystemSetting"> | string | null
-  zaloAppSecret?: Prisma.StringNullableWithAggregatesFilter<"SystemSetting"> | string | null
-  zaloOaId?: Prisma.StringNullableWithAggregatesFilter<"SystemSetting"> | string | null
-  zaloOaSecretKey?: Prisma.StringNullableWithAggregatesFilter<"SystemSetting"> | string | null
-  zaloAccessToken?: Prisma.StringNullableWithAggregatesFilter<"SystemSetting"> | string | null
-  zaloRefreshToken?: Prisma.StringNullableWithAggregatesFilter<"SystemSetting"> | string | null
-  zaloTokenExpiresAt?: Prisma.DateTimeNullableWithAggregatesFilter<"SystemSetting"> | Date | string | null
-  zaloZnsTemplateId?: Prisma.StringNullableWithAggregatesFilter<"SystemSetting"> | string | null
-  notifyZaloOnAssign?: Prisma.BoolWithAggregatesFilter<"SystemSetting"> | boolean
-  notifyZaloOnStatusChange?: Prisma.BoolWithAggregatesFilter<"SystemSetting"> | boolean
-  notifyZaloOnComment?: Prisma.BoolWithAggregatesFilter<"SystemSetting"> | boolean
-  enableZaloPersonal?: Prisma.BoolWithAggregatesFilter<"SystemSetting"> | boolean
-  zaloPersonalCredentials?: Prisma.StringNullableWithAggregatesFilter<"SystemSetting"> | string | null
-  zaloPersonalAccountId?: Prisma.StringNullableWithAggregatesFilter<"SystemSetting"> | string | null
-  zaloPersonalAccountName?: Prisma.StringNullableWithAggregatesFilter<"SystemSetting"> | string | null
-  zaloPersonalLoggedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"SystemSetting"> | Date | string | null
-  notifyZaloPersonalOnAssign?: Prisma.BoolWithAggregatesFilter<"SystemSetting"> | boolean
+  enableMesstie?: Prisma.BoolWithAggregatesFilter<"SystemSetting"> | boolean
+  messtieBaseUrl?: Prisma.StringNullableWithAggregatesFilter<"SystemSetting"> | string | null
+  messtieClientId?: Prisma.StringNullableWithAggregatesFilter<"SystemSetting"> | string | null
+  messtieClientSecret?: Prisma.StringNullableWithAggregatesFilter<"SystemSetting"> | string | null
+  messtieKeyring?: Prisma.StringNullableWithAggregatesFilter<"SystemSetting"> | string | null
+  messtieCurrentKid?: Prisma.StringNullableWithAggregatesFilter<"SystemSetting"> | string | null
+  messtieNotifyOnAssign?: Prisma.BoolWithAggregatesFilter<"SystemSetting"> | boolean
+  messtieNotifyOnStatusChange?: Prisma.BoolWithAggregatesFilter<"SystemSetting"> | boolean
+  messtieNotifyOnComment?: Prisma.BoolWithAggregatesFilter<"SystemSetting"> | boolean
+  messtieOverdueReminder?: Prisma.BoolWithAggregatesFilter<"SystemSetting"> | boolean
+  messtieOverdueHour?: Prisma.IntWithAggregatesFilter<"SystemSetting"> | number
+  messtieOverdueLastRunOn?: Prisma.StringNullableWithAggregatesFilter<"SystemSetting"> | string | null
   enableDiscordIntegration?: Prisma.BoolWithAggregatesFilter<"SystemSetting"> | boolean
   discordClientId?: Prisma.StringNullableWithAggregatesFilter<"SystemSetting"> | string | null
   discordClientSecret?: Prisma.StringNullableWithAggregatesFilter<"SystemSetting"> | string | null
@@ -808,24 +740,18 @@ export type SystemSettingCreateInput = {
   notifyOnStatusChange?: boolean
   notifyOnComment?: boolean
   enableRealtimeSse?: boolean
-  enableZaloIntegration?: boolean
-  zaloAppId?: string | null
-  zaloAppSecret?: string | null
-  zaloOaId?: string | null
-  zaloOaSecretKey?: string | null
-  zaloAccessToken?: string | null
-  zaloRefreshToken?: string | null
-  zaloTokenExpiresAt?: Date | string | null
-  zaloZnsTemplateId?: string | null
-  notifyZaloOnAssign?: boolean
-  notifyZaloOnStatusChange?: boolean
-  notifyZaloOnComment?: boolean
-  enableZaloPersonal?: boolean
-  zaloPersonalCredentials?: string | null
-  zaloPersonalAccountId?: string | null
-  zaloPersonalAccountName?: string | null
-  zaloPersonalLoggedAt?: Date | string | null
-  notifyZaloPersonalOnAssign?: boolean
+  enableMesstie?: boolean
+  messtieBaseUrl?: string | null
+  messtieClientId?: string | null
+  messtieClientSecret?: string | null
+  messtieKeyring?: string | null
+  messtieCurrentKid?: string | null
+  messtieNotifyOnAssign?: boolean
+  messtieNotifyOnStatusChange?: boolean
+  messtieNotifyOnComment?: boolean
+  messtieOverdueReminder?: boolean
+  messtieOverdueHour?: number
+  messtieOverdueLastRunOn?: string | null
   enableDiscordIntegration?: boolean
   discordClientId?: string | null
   discordClientSecret?: string | null
@@ -860,24 +786,18 @@ export type SystemSettingUncheckedCreateInput = {
   notifyOnStatusChange?: boolean
   notifyOnComment?: boolean
   enableRealtimeSse?: boolean
-  enableZaloIntegration?: boolean
-  zaloAppId?: string | null
-  zaloAppSecret?: string | null
-  zaloOaId?: string | null
-  zaloOaSecretKey?: string | null
-  zaloAccessToken?: string | null
-  zaloRefreshToken?: string | null
-  zaloTokenExpiresAt?: Date | string | null
-  zaloZnsTemplateId?: string | null
-  notifyZaloOnAssign?: boolean
-  notifyZaloOnStatusChange?: boolean
-  notifyZaloOnComment?: boolean
-  enableZaloPersonal?: boolean
-  zaloPersonalCredentials?: string | null
-  zaloPersonalAccountId?: string | null
-  zaloPersonalAccountName?: string | null
-  zaloPersonalLoggedAt?: Date | string | null
-  notifyZaloPersonalOnAssign?: boolean
+  enableMesstie?: boolean
+  messtieBaseUrl?: string | null
+  messtieClientId?: string | null
+  messtieClientSecret?: string | null
+  messtieKeyring?: string | null
+  messtieCurrentKid?: string | null
+  messtieNotifyOnAssign?: boolean
+  messtieNotifyOnStatusChange?: boolean
+  messtieNotifyOnComment?: boolean
+  messtieOverdueReminder?: boolean
+  messtieOverdueHour?: number
+  messtieOverdueLastRunOn?: string | null
   enableDiscordIntegration?: boolean
   discordClientId?: string | null
   discordClientSecret?: string | null
@@ -912,24 +832,18 @@ export type SystemSettingUpdateInput = {
   notifyOnStatusChange?: Prisma.BoolFieldUpdateOperationsInput | boolean
   notifyOnComment?: Prisma.BoolFieldUpdateOperationsInput | boolean
   enableRealtimeSse?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  enableZaloIntegration?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  zaloAppId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  zaloAppSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  zaloOaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  zaloOaSecretKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  zaloAccessToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  zaloRefreshToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  zaloTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  zaloZnsTemplateId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  notifyZaloOnAssign?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  notifyZaloOnStatusChange?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  notifyZaloOnComment?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  enableZaloPersonal?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  zaloPersonalCredentials?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  zaloPersonalAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  zaloPersonalAccountName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  zaloPersonalLoggedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  notifyZaloPersonalOnAssign?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  enableMesstie?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  messtieBaseUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  messtieClientId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  messtieClientSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  messtieKeyring?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  messtieCurrentKid?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  messtieNotifyOnAssign?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  messtieNotifyOnStatusChange?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  messtieNotifyOnComment?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  messtieOverdueReminder?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  messtieOverdueHour?: Prisma.IntFieldUpdateOperationsInput | number
+  messtieOverdueLastRunOn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   enableDiscordIntegration?: Prisma.BoolFieldUpdateOperationsInput | boolean
   discordClientId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discordClientSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -964,24 +878,18 @@ export type SystemSettingUncheckedUpdateInput = {
   notifyOnStatusChange?: Prisma.BoolFieldUpdateOperationsInput | boolean
   notifyOnComment?: Prisma.BoolFieldUpdateOperationsInput | boolean
   enableRealtimeSse?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  enableZaloIntegration?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  zaloAppId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  zaloAppSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  zaloOaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  zaloOaSecretKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  zaloAccessToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  zaloRefreshToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  zaloTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  zaloZnsTemplateId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  notifyZaloOnAssign?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  notifyZaloOnStatusChange?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  notifyZaloOnComment?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  enableZaloPersonal?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  zaloPersonalCredentials?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  zaloPersonalAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  zaloPersonalAccountName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  zaloPersonalLoggedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  notifyZaloPersonalOnAssign?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  enableMesstie?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  messtieBaseUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  messtieClientId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  messtieClientSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  messtieKeyring?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  messtieCurrentKid?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  messtieNotifyOnAssign?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  messtieNotifyOnStatusChange?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  messtieNotifyOnComment?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  messtieOverdueReminder?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  messtieOverdueHour?: Prisma.IntFieldUpdateOperationsInput | number
+  messtieOverdueLastRunOn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   enableDiscordIntegration?: Prisma.BoolFieldUpdateOperationsInput | boolean
   discordClientId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discordClientSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1016,24 +924,18 @@ export type SystemSettingCreateManyInput = {
   notifyOnStatusChange?: boolean
   notifyOnComment?: boolean
   enableRealtimeSse?: boolean
-  enableZaloIntegration?: boolean
-  zaloAppId?: string | null
-  zaloAppSecret?: string | null
-  zaloOaId?: string | null
-  zaloOaSecretKey?: string | null
-  zaloAccessToken?: string | null
-  zaloRefreshToken?: string | null
-  zaloTokenExpiresAt?: Date | string | null
-  zaloZnsTemplateId?: string | null
-  notifyZaloOnAssign?: boolean
-  notifyZaloOnStatusChange?: boolean
-  notifyZaloOnComment?: boolean
-  enableZaloPersonal?: boolean
-  zaloPersonalCredentials?: string | null
-  zaloPersonalAccountId?: string | null
-  zaloPersonalAccountName?: string | null
-  zaloPersonalLoggedAt?: Date | string | null
-  notifyZaloPersonalOnAssign?: boolean
+  enableMesstie?: boolean
+  messtieBaseUrl?: string | null
+  messtieClientId?: string | null
+  messtieClientSecret?: string | null
+  messtieKeyring?: string | null
+  messtieCurrentKid?: string | null
+  messtieNotifyOnAssign?: boolean
+  messtieNotifyOnStatusChange?: boolean
+  messtieNotifyOnComment?: boolean
+  messtieOverdueReminder?: boolean
+  messtieOverdueHour?: number
+  messtieOverdueLastRunOn?: string | null
   enableDiscordIntegration?: boolean
   discordClientId?: string | null
   discordClientSecret?: string | null
@@ -1068,24 +970,18 @@ export type SystemSettingUpdateManyMutationInput = {
   notifyOnStatusChange?: Prisma.BoolFieldUpdateOperationsInput | boolean
   notifyOnComment?: Prisma.BoolFieldUpdateOperationsInput | boolean
   enableRealtimeSse?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  enableZaloIntegration?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  zaloAppId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  zaloAppSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  zaloOaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  zaloOaSecretKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  zaloAccessToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  zaloRefreshToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  zaloTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  zaloZnsTemplateId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  notifyZaloOnAssign?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  notifyZaloOnStatusChange?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  notifyZaloOnComment?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  enableZaloPersonal?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  zaloPersonalCredentials?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  zaloPersonalAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  zaloPersonalAccountName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  zaloPersonalLoggedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  notifyZaloPersonalOnAssign?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  enableMesstie?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  messtieBaseUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  messtieClientId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  messtieClientSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  messtieKeyring?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  messtieCurrentKid?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  messtieNotifyOnAssign?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  messtieNotifyOnStatusChange?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  messtieNotifyOnComment?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  messtieOverdueReminder?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  messtieOverdueHour?: Prisma.IntFieldUpdateOperationsInput | number
+  messtieOverdueLastRunOn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   enableDiscordIntegration?: Prisma.BoolFieldUpdateOperationsInput | boolean
   discordClientId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discordClientSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1120,24 +1016,18 @@ export type SystemSettingUncheckedUpdateManyInput = {
   notifyOnStatusChange?: Prisma.BoolFieldUpdateOperationsInput | boolean
   notifyOnComment?: Prisma.BoolFieldUpdateOperationsInput | boolean
   enableRealtimeSse?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  enableZaloIntegration?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  zaloAppId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  zaloAppSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  zaloOaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  zaloOaSecretKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  zaloAccessToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  zaloRefreshToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  zaloTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  zaloZnsTemplateId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  notifyZaloOnAssign?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  notifyZaloOnStatusChange?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  notifyZaloOnComment?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  enableZaloPersonal?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  zaloPersonalCredentials?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  zaloPersonalAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  zaloPersonalAccountName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  zaloPersonalLoggedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  notifyZaloPersonalOnAssign?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  enableMesstie?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  messtieBaseUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  messtieClientId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  messtieClientSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  messtieKeyring?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  messtieCurrentKid?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  messtieNotifyOnAssign?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  messtieNotifyOnStatusChange?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  messtieNotifyOnComment?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  messtieOverdueReminder?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  messtieOverdueHour?: Prisma.IntFieldUpdateOperationsInput | number
+  messtieOverdueLastRunOn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   enableDiscordIntegration?: Prisma.BoolFieldUpdateOperationsInput | boolean
   discordClientId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discordClientSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1172,24 +1062,18 @@ export type SystemSettingCountOrderByAggregateInput = {
   notifyOnStatusChange?: Prisma.SortOrder
   notifyOnComment?: Prisma.SortOrder
   enableRealtimeSse?: Prisma.SortOrder
-  enableZaloIntegration?: Prisma.SortOrder
-  zaloAppId?: Prisma.SortOrder
-  zaloAppSecret?: Prisma.SortOrder
-  zaloOaId?: Prisma.SortOrder
-  zaloOaSecretKey?: Prisma.SortOrder
-  zaloAccessToken?: Prisma.SortOrder
-  zaloRefreshToken?: Prisma.SortOrder
-  zaloTokenExpiresAt?: Prisma.SortOrder
-  zaloZnsTemplateId?: Prisma.SortOrder
-  notifyZaloOnAssign?: Prisma.SortOrder
-  notifyZaloOnStatusChange?: Prisma.SortOrder
-  notifyZaloOnComment?: Prisma.SortOrder
-  enableZaloPersonal?: Prisma.SortOrder
-  zaloPersonalCredentials?: Prisma.SortOrder
-  zaloPersonalAccountId?: Prisma.SortOrder
-  zaloPersonalAccountName?: Prisma.SortOrder
-  zaloPersonalLoggedAt?: Prisma.SortOrder
-  notifyZaloPersonalOnAssign?: Prisma.SortOrder
+  enableMesstie?: Prisma.SortOrder
+  messtieBaseUrl?: Prisma.SortOrder
+  messtieClientId?: Prisma.SortOrder
+  messtieClientSecret?: Prisma.SortOrder
+  messtieKeyring?: Prisma.SortOrder
+  messtieCurrentKid?: Prisma.SortOrder
+  messtieNotifyOnAssign?: Prisma.SortOrder
+  messtieNotifyOnStatusChange?: Prisma.SortOrder
+  messtieNotifyOnComment?: Prisma.SortOrder
+  messtieOverdueReminder?: Prisma.SortOrder
+  messtieOverdueHour?: Prisma.SortOrder
+  messtieOverdueLastRunOn?: Prisma.SortOrder
   enableDiscordIntegration?: Prisma.SortOrder
   discordClientId?: Prisma.SortOrder
   discordClientSecret?: Prisma.SortOrder
@@ -1207,6 +1091,7 @@ export type SystemSettingCountOrderByAggregateInput = {
 
 export type SystemSettingAvgOrderByAggregateInput = {
   smtpPort?: Prisma.SortOrder
+  messtieOverdueHour?: Prisma.SortOrder
 }
 
 export type SystemSettingMaxOrderByAggregateInput = {
@@ -1228,24 +1113,18 @@ export type SystemSettingMaxOrderByAggregateInput = {
   notifyOnStatusChange?: Prisma.SortOrder
   notifyOnComment?: Prisma.SortOrder
   enableRealtimeSse?: Prisma.SortOrder
-  enableZaloIntegration?: Prisma.SortOrder
-  zaloAppId?: Prisma.SortOrder
-  zaloAppSecret?: Prisma.SortOrder
-  zaloOaId?: Prisma.SortOrder
-  zaloOaSecretKey?: Prisma.SortOrder
-  zaloAccessToken?: Prisma.SortOrder
-  zaloRefreshToken?: Prisma.SortOrder
-  zaloTokenExpiresAt?: Prisma.SortOrder
-  zaloZnsTemplateId?: Prisma.SortOrder
-  notifyZaloOnAssign?: Prisma.SortOrder
-  notifyZaloOnStatusChange?: Prisma.SortOrder
-  notifyZaloOnComment?: Prisma.SortOrder
-  enableZaloPersonal?: Prisma.SortOrder
-  zaloPersonalCredentials?: Prisma.SortOrder
-  zaloPersonalAccountId?: Prisma.SortOrder
-  zaloPersonalAccountName?: Prisma.SortOrder
-  zaloPersonalLoggedAt?: Prisma.SortOrder
-  notifyZaloPersonalOnAssign?: Prisma.SortOrder
+  enableMesstie?: Prisma.SortOrder
+  messtieBaseUrl?: Prisma.SortOrder
+  messtieClientId?: Prisma.SortOrder
+  messtieClientSecret?: Prisma.SortOrder
+  messtieKeyring?: Prisma.SortOrder
+  messtieCurrentKid?: Prisma.SortOrder
+  messtieNotifyOnAssign?: Prisma.SortOrder
+  messtieNotifyOnStatusChange?: Prisma.SortOrder
+  messtieNotifyOnComment?: Prisma.SortOrder
+  messtieOverdueReminder?: Prisma.SortOrder
+  messtieOverdueHour?: Prisma.SortOrder
+  messtieOverdueLastRunOn?: Prisma.SortOrder
   enableDiscordIntegration?: Prisma.SortOrder
   discordClientId?: Prisma.SortOrder
   discordClientSecret?: Prisma.SortOrder
@@ -1280,24 +1159,18 @@ export type SystemSettingMinOrderByAggregateInput = {
   notifyOnStatusChange?: Prisma.SortOrder
   notifyOnComment?: Prisma.SortOrder
   enableRealtimeSse?: Prisma.SortOrder
-  enableZaloIntegration?: Prisma.SortOrder
-  zaloAppId?: Prisma.SortOrder
-  zaloAppSecret?: Prisma.SortOrder
-  zaloOaId?: Prisma.SortOrder
-  zaloOaSecretKey?: Prisma.SortOrder
-  zaloAccessToken?: Prisma.SortOrder
-  zaloRefreshToken?: Prisma.SortOrder
-  zaloTokenExpiresAt?: Prisma.SortOrder
-  zaloZnsTemplateId?: Prisma.SortOrder
-  notifyZaloOnAssign?: Prisma.SortOrder
-  notifyZaloOnStatusChange?: Prisma.SortOrder
-  notifyZaloOnComment?: Prisma.SortOrder
-  enableZaloPersonal?: Prisma.SortOrder
-  zaloPersonalCredentials?: Prisma.SortOrder
-  zaloPersonalAccountId?: Prisma.SortOrder
-  zaloPersonalAccountName?: Prisma.SortOrder
-  zaloPersonalLoggedAt?: Prisma.SortOrder
-  notifyZaloPersonalOnAssign?: Prisma.SortOrder
+  enableMesstie?: Prisma.SortOrder
+  messtieBaseUrl?: Prisma.SortOrder
+  messtieClientId?: Prisma.SortOrder
+  messtieClientSecret?: Prisma.SortOrder
+  messtieKeyring?: Prisma.SortOrder
+  messtieCurrentKid?: Prisma.SortOrder
+  messtieNotifyOnAssign?: Prisma.SortOrder
+  messtieNotifyOnStatusChange?: Prisma.SortOrder
+  messtieNotifyOnComment?: Prisma.SortOrder
+  messtieOverdueReminder?: Prisma.SortOrder
+  messtieOverdueHour?: Prisma.SortOrder
+  messtieOverdueLastRunOn?: Prisma.SortOrder
   enableDiscordIntegration?: Prisma.SortOrder
   discordClientId?: Prisma.SortOrder
   discordClientSecret?: Prisma.SortOrder
@@ -1315,6 +1188,7 @@ export type SystemSettingMinOrderByAggregateInput = {
 
 export type SystemSettingSumOrderByAggregateInput = {
   smtpPort?: Prisma.SortOrder
+  messtieOverdueHour?: Prisma.SortOrder
 }
 
 
@@ -1338,24 +1212,18 @@ export type SystemSettingSelect<ExtArgs extends runtime.Types.Extensions.Interna
   notifyOnStatusChange?: boolean
   notifyOnComment?: boolean
   enableRealtimeSse?: boolean
-  enableZaloIntegration?: boolean
-  zaloAppId?: boolean
-  zaloAppSecret?: boolean
-  zaloOaId?: boolean
-  zaloOaSecretKey?: boolean
-  zaloAccessToken?: boolean
-  zaloRefreshToken?: boolean
-  zaloTokenExpiresAt?: boolean
-  zaloZnsTemplateId?: boolean
-  notifyZaloOnAssign?: boolean
-  notifyZaloOnStatusChange?: boolean
-  notifyZaloOnComment?: boolean
-  enableZaloPersonal?: boolean
-  zaloPersonalCredentials?: boolean
-  zaloPersonalAccountId?: boolean
-  zaloPersonalAccountName?: boolean
-  zaloPersonalLoggedAt?: boolean
-  notifyZaloPersonalOnAssign?: boolean
+  enableMesstie?: boolean
+  messtieBaseUrl?: boolean
+  messtieClientId?: boolean
+  messtieClientSecret?: boolean
+  messtieKeyring?: boolean
+  messtieCurrentKid?: boolean
+  messtieNotifyOnAssign?: boolean
+  messtieNotifyOnStatusChange?: boolean
+  messtieNotifyOnComment?: boolean
+  messtieOverdueReminder?: boolean
+  messtieOverdueHour?: boolean
+  messtieOverdueLastRunOn?: boolean
   enableDiscordIntegration?: boolean
   discordClientId?: boolean
   discordClientSecret?: boolean
@@ -1390,24 +1258,18 @@ export type SystemSettingSelectCreateManyAndReturn<ExtArgs extends runtime.Types
   notifyOnStatusChange?: boolean
   notifyOnComment?: boolean
   enableRealtimeSse?: boolean
-  enableZaloIntegration?: boolean
-  zaloAppId?: boolean
-  zaloAppSecret?: boolean
-  zaloOaId?: boolean
-  zaloOaSecretKey?: boolean
-  zaloAccessToken?: boolean
-  zaloRefreshToken?: boolean
-  zaloTokenExpiresAt?: boolean
-  zaloZnsTemplateId?: boolean
-  notifyZaloOnAssign?: boolean
-  notifyZaloOnStatusChange?: boolean
-  notifyZaloOnComment?: boolean
-  enableZaloPersonal?: boolean
-  zaloPersonalCredentials?: boolean
-  zaloPersonalAccountId?: boolean
-  zaloPersonalAccountName?: boolean
-  zaloPersonalLoggedAt?: boolean
-  notifyZaloPersonalOnAssign?: boolean
+  enableMesstie?: boolean
+  messtieBaseUrl?: boolean
+  messtieClientId?: boolean
+  messtieClientSecret?: boolean
+  messtieKeyring?: boolean
+  messtieCurrentKid?: boolean
+  messtieNotifyOnAssign?: boolean
+  messtieNotifyOnStatusChange?: boolean
+  messtieNotifyOnComment?: boolean
+  messtieOverdueReminder?: boolean
+  messtieOverdueHour?: boolean
+  messtieOverdueLastRunOn?: boolean
   enableDiscordIntegration?: boolean
   discordClientId?: boolean
   discordClientSecret?: boolean
@@ -1442,24 +1304,18 @@ export type SystemSettingSelectUpdateManyAndReturn<ExtArgs extends runtime.Types
   notifyOnStatusChange?: boolean
   notifyOnComment?: boolean
   enableRealtimeSse?: boolean
-  enableZaloIntegration?: boolean
-  zaloAppId?: boolean
-  zaloAppSecret?: boolean
-  zaloOaId?: boolean
-  zaloOaSecretKey?: boolean
-  zaloAccessToken?: boolean
-  zaloRefreshToken?: boolean
-  zaloTokenExpiresAt?: boolean
-  zaloZnsTemplateId?: boolean
-  notifyZaloOnAssign?: boolean
-  notifyZaloOnStatusChange?: boolean
-  notifyZaloOnComment?: boolean
-  enableZaloPersonal?: boolean
-  zaloPersonalCredentials?: boolean
-  zaloPersonalAccountId?: boolean
-  zaloPersonalAccountName?: boolean
-  zaloPersonalLoggedAt?: boolean
-  notifyZaloPersonalOnAssign?: boolean
+  enableMesstie?: boolean
+  messtieBaseUrl?: boolean
+  messtieClientId?: boolean
+  messtieClientSecret?: boolean
+  messtieKeyring?: boolean
+  messtieCurrentKid?: boolean
+  messtieNotifyOnAssign?: boolean
+  messtieNotifyOnStatusChange?: boolean
+  messtieNotifyOnComment?: boolean
+  messtieOverdueReminder?: boolean
+  messtieOverdueHour?: boolean
+  messtieOverdueLastRunOn?: boolean
   enableDiscordIntegration?: boolean
   discordClientId?: boolean
   discordClientSecret?: boolean
@@ -1494,24 +1350,18 @@ export type SystemSettingSelectScalar = {
   notifyOnStatusChange?: boolean
   notifyOnComment?: boolean
   enableRealtimeSse?: boolean
-  enableZaloIntegration?: boolean
-  zaloAppId?: boolean
-  zaloAppSecret?: boolean
-  zaloOaId?: boolean
-  zaloOaSecretKey?: boolean
-  zaloAccessToken?: boolean
-  zaloRefreshToken?: boolean
-  zaloTokenExpiresAt?: boolean
-  zaloZnsTemplateId?: boolean
-  notifyZaloOnAssign?: boolean
-  notifyZaloOnStatusChange?: boolean
-  notifyZaloOnComment?: boolean
-  enableZaloPersonal?: boolean
-  zaloPersonalCredentials?: boolean
-  zaloPersonalAccountId?: boolean
-  zaloPersonalAccountName?: boolean
-  zaloPersonalLoggedAt?: boolean
-  notifyZaloPersonalOnAssign?: boolean
+  enableMesstie?: boolean
+  messtieBaseUrl?: boolean
+  messtieClientId?: boolean
+  messtieClientSecret?: boolean
+  messtieKeyring?: boolean
+  messtieCurrentKid?: boolean
+  messtieNotifyOnAssign?: boolean
+  messtieNotifyOnStatusChange?: boolean
+  messtieNotifyOnComment?: boolean
+  messtieOverdueReminder?: boolean
+  messtieOverdueHour?: boolean
+  messtieOverdueLastRunOn?: boolean
   enableDiscordIntegration?: boolean
   discordClientId?: boolean
   discordClientSecret?: boolean
@@ -1527,7 +1377,7 @@ export type SystemSettingSelectScalar = {
   updatedBy?: boolean
 }
 
-export type SystemSettingOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "smtpHost" | "smtpPort" | "smtpUser" | "smtpPass" | "smtpSecure" | "smtpFrom" | "smtpFromName" | "systemName" | "companyName" | "hotline" | "supportEmail" | "website" | "appUrl" | "notifyOnAssign" | "notifyOnStatusChange" | "notifyOnComment" | "enableRealtimeSse" | "enableZaloIntegration" | "zaloAppId" | "zaloAppSecret" | "zaloOaId" | "zaloOaSecretKey" | "zaloAccessToken" | "zaloRefreshToken" | "zaloTokenExpiresAt" | "zaloZnsTemplateId" | "notifyZaloOnAssign" | "notifyZaloOnStatusChange" | "notifyZaloOnComment" | "enableZaloPersonal" | "zaloPersonalCredentials" | "zaloPersonalAccountId" | "zaloPersonalAccountName" | "zaloPersonalLoggedAt" | "notifyZaloPersonalOnAssign" | "enableDiscordIntegration" | "discordClientId" | "discordClientSecret" | "discordBotToken" | "discordWebhookUrl" | "notifyDiscordOnAssign" | "notifyDiscordOnStatusChange" | "notifyDiscordOnComment" | "discordWebhookOnAssign" | "discordWebhookOnStatusChange" | "discordWebhookOnComment" | "updatedAt" | "updatedBy", ExtArgs["result"]["systemSetting"]>
+export type SystemSettingOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "smtpHost" | "smtpPort" | "smtpUser" | "smtpPass" | "smtpSecure" | "smtpFrom" | "smtpFromName" | "systemName" | "companyName" | "hotline" | "supportEmail" | "website" | "appUrl" | "notifyOnAssign" | "notifyOnStatusChange" | "notifyOnComment" | "enableRealtimeSse" | "enableMesstie" | "messtieBaseUrl" | "messtieClientId" | "messtieClientSecret" | "messtieKeyring" | "messtieCurrentKid" | "messtieNotifyOnAssign" | "messtieNotifyOnStatusChange" | "messtieNotifyOnComment" | "messtieOverdueReminder" | "messtieOverdueHour" | "messtieOverdueLastRunOn" | "enableDiscordIntegration" | "discordClientId" | "discordClientSecret" | "discordBotToken" | "discordWebhookUrl" | "notifyDiscordOnAssign" | "notifyDiscordOnStatusChange" | "notifyDiscordOnComment" | "discordWebhookOnAssign" | "discordWebhookOnStatusChange" | "discordWebhookOnComment" | "updatedAt" | "updatedBy", ExtArgs["result"]["systemSetting"]>
 
 export type $SystemSettingPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "SystemSetting"
@@ -1551,24 +1401,18 @@ export type $SystemSettingPayload<ExtArgs extends runtime.Types.Extensions.Inter
     notifyOnStatusChange: boolean
     notifyOnComment: boolean
     enableRealtimeSse: boolean
-    enableZaloIntegration: boolean
-    zaloAppId: string | null
-    zaloAppSecret: string | null
-    zaloOaId: string | null
-    zaloOaSecretKey: string | null
-    zaloAccessToken: string | null
-    zaloRefreshToken: string | null
-    zaloTokenExpiresAt: Date | null
-    zaloZnsTemplateId: string | null
-    notifyZaloOnAssign: boolean
-    notifyZaloOnStatusChange: boolean
-    notifyZaloOnComment: boolean
-    enableZaloPersonal: boolean
-    zaloPersonalCredentials: string | null
-    zaloPersonalAccountId: string | null
-    zaloPersonalAccountName: string | null
-    zaloPersonalLoggedAt: Date | null
-    notifyZaloPersonalOnAssign: boolean
+    enableMesstie: boolean
+    messtieBaseUrl: string | null
+    messtieClientId: string | null
+    messtieClientSecret: string | null
+    messtieKeyring: string | null
+    messtieCurrentKid: string | null
+    messtieNotifyOnAssign: boolean
+    messtieNotifyOnStatusChange: boolean
+    messtieNotifyOnComment: boolean
+    messtieOverdueReminder: boolean
+    messtieOverdueHour: number
+    messtieOverdueLastRunOn: string | null
     enableDiscordIntegration: boolean
     discordClientId: string | null
     discordClientSecret: string | null
@@ -2023,24 +1867,18 @@ export interface SystemSettingFieldRefs {
   readonly notifyOnStatusChange: Prisma.FieldRef<"SystemSetting", 'Boolean'>
   readonly notifyOnComment: Prisma.FieldRef<"SystemSetting", 'Boolean'>
   readonly enableRealtimeSse: Prisma.FieldRef<"SystemSetting", 'Boolean'>
-  readonly enableZaloIntegration: Prisma.FieldRef<"SystemSetting", 'Boolean'>
-  readonly zaloAppId: Prisma.FieldRef<"SystemSetting", 'String'>
-  readonly zaloAppSecret: Prisma.FieldRef<"SystemSetting", 'String'>
-  readonly zaloOaId: Prisma.FieldRef<"SystemSetting", 'String'>
-  readonly zaloOaSecretKey: Prisma.FieldRef<"SystemSetting", 'String'>
-  readonly zaloAccessToken: Prisma.FieldRef<"SystemSetting", 'String'>
-  readonly zaloRefreshToken: Prisma.FieldRef<"SystemSetting", 'String'>
-  readonly zaloTokenExpiresAt: Prisma.FieldRef<"SystemSetting", 'DateTime'>
-  readonly zaloZnsTemplateId: Prisma.FieldRef<"SystemSetting", 'String'>
-  readonly notifyZaloOnAssign: Prisma.FieldRef<"SystemSetting", 'Boolean'>
-  readonly notifyZaloOnStatusChange: Prisma.FieldRef<"SystemSetting", 'Boolean'>
-  readonly notifyZaloOnComment: Prisma.FieldRef<"SystemSetting", 'Boolean'>
-  readonly enableZaloPersonal: Prisma.FieldRef<"SystemSetting", 'Boolean'>
-  readonly zaloPersonalCredentials: Prisma.FieldRef<"SystemSetting", 'String'>
-  readonly zaloPersonalAccountId: Prisma.FieldRef<"SystemSetting", 'String'>
-  readonly zaloPersonalAccountName: Prisma.FieldRef<"SystemSetting", 'String'>
-  readonly zaloPersonalLoggedAt: Prisma.FieldRef<"SystemSetting", 'DateTime'>
-  readonly notifyZaloPersonalOnAssign: Prisma.FieldRef<"SystemSetting", 'Boolean'>
+  readonly enableMesstie: Prisma.FieldRef<"SystemSetting", 'Boolean'>
+  readonly messtieBaseUrl: Prisma.FieldRef<"SystemSetting", 'String'>
+  readonly messtieClientId: Prisma.FieldRef<"SystemSetting", 'String'>
+  readonly messtieClientSecret: Prisma.FieldRef<"SystemSetting", 'String'>
+  readonly messtieKeyring: Prisma.FieldRef<"SystemSetting", 'String'>
+  readonly messtieCurrentKid: Prisma.FieldRef<"SystemSetting", 'String'>
+  readonly messtieNotifyOnAssign: Prisma.FieldRef<"SystemSetting", 'Boolean'>
+  readonly messtieNotifyOnStatusChange: Prisma.FieldRef<"SystemSetting", 'Boolean'>
+  readonly messtieNotifyOnComment: Prisma.FieldRef<"SystemSetting", 'Boolean'>
+  readonly messtieOverdueReminder: Prisma.FieldRef<"SystemSetting", 'Boolean'>
+  readonly messtieOverdueHour: Prisma.FieldRef<"SystemSetting", 'Int'>
+  readonly messtieOverdueLastRunOn: Prisma.FieldRef<"SystemSetting", 'String'>
   readonly enableDiscordIntegration: Prisma.FieldRef<"SystemSetting", 'Boolean'>
   readonly discordClientId: Prisma.FieldRef<"SystemSetting", 'String'>
   readonly discordClientSecret: Prisma.FieldRef<"SystemSetting", 'String'>

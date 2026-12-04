@@ -42,7 +42,6 @@ import {
 import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import { cn } from "@/lib/utils";
 import { CommandPalette } from "@/components/desktop/command-palette";
-import { ZaloLinkModal } from "@/components/account/zalo-link-modal";
 import { DiscordLinkModal } from "@/components/account/discord-link-modal";
 import { NotificationPreferencesModal } from "@/components/account/notification-preferences-modal";
 import { ShortcutsModal } from "@/components/desktop/shortcuts-modal";
@@ -146,7 +145,6 @@ export function AppShell({
   // Desktop Productivity Tools & Modal States
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
-  const [isZaloLinkOpen, setIsZaloLinkOpen] = useState(false);
   const [isDiscordLinkOpen, setIsDiscordLinkOpen] = useState(false);
   const [isNotificationPrefsOpen, setIsNotificationPrefsOpen] = useState(false);
   const [isCalculatorOpen, setIsCalculatorOpen] = useState(false);
@@ -1039,18 +1037,6 @@ export function AppShell({
                       type="button"
                       onClick={() => {
                         setUserMenuOpen(false);
-                        setIsZaloLinkOpen(true);
-                      }}
-                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-foreground hover:bg-surface-2 transition-colors cursor-pointer"
-                    >
-                      <MessageCircle className="h-4 w-4 text-emerald-500" />
-                      <span>Kết nối Zalo (nhận thông báo)</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setUserMenuOpen(false);
                         setIsDiscordLinkOpen(true);
                       }}
                       className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-foreground hover:bg-surface-2 transition-colors cursor-pointer"
@@ -1429,12 +1415,6 @@ export function AppShell({
       <ShortcutsModal
         isOpen={isShortcutsOpen}
         onClose={() => setIsShortcutsOpen(false)}
-      />
-
-      {/* Modal tự liên kết tài khoản Zalo cá nhân để nhận thông báo */}
-      <ZaloLinkModal
-        isOpen={isZaloLinkOpen}
-        onClose={() => setIsZaloLinkOpen(false)}
       />
 
       {/* Modal tự liên kết tài khoản Discord cá nhân để nhận thông báo */}

@@ -28,10 +28,8 @@ export type ZaloMessageLogMinAggregateOutputType = {
   id: string | null
   userId: string | null
   zaloUserId: string | null
-  phone: string | null
   channel: string | null
   notificationType: string | null
-  templateId: string | null
   content: string | null
   status: string | null
   providerMsgId: string | null
@@ -44,10 +42,8 @@ export type ZaloMessageLogMaxAggregateOutputType = {
   id: string | null
   userId: string | null
   zaloUserId: string | null
-  phone: string | null
   channel: string | null
   notificationType: string | null
-  templateId: string | null
   content: string | null
   status: string | null
   providerMsgId: string | null
@@ -60,10 +56,8 @@ export type ZaloMessageLogCountAggregateOutputType = {
   id: number
   userId: number
   zaloUserId: number
-  phone: number
   channel: number
   notificationType: number
-  templateId: number
   content: number
   status: number
   providerMsgId: number
@@ -78,10 +72,8 @@ export type ZaloMessageLogMinAggregateInputType = {
   id?: true
   userId?: true
   zaloUserId?: true
-  phone?: true
   channel?: true
   notificationType?: true
-  templateId?: true
   content?: true
   status?: true
   providerMsgId?: true
@@ -94,10 +86,8 @@ export type ZaloMessageLogMaxAggregateInputType = {
   id?: true
   userId?: true
   zaloUserId?: true
-  phone?: true
   channel?: true
   notificationType?: true
-  templateId?: true
   content?: true
   status?: true
   providerMsgId?: true
@@ -110,10 +100,8 @@ export type ZaloMessageLogCountAggregateInputType = {
   id?: true
   userId?: true
   zaloUserId?: true
-  phone?: true
   channel?: true
   notificationType?: true
-  templateId?: true
   content?: true
   status?: true
   providerMsgId?: true
@@ -199,10 +187,8 @@ export type ZaloMessageLogGroupByOutputType = {
   id: string
   userId: string | null
   zaloUserId: string | null
-  phone: string | null
   channel: string
   notificationType: string | null
-  templateId: string | null
   content: string
   status: string
   providerMsgId: string | null
@@ -236,10 +222,8 @@ export type ZaloMessageLogWhereInput = {
   id?: Prisma.StringFilter<"ZaloMessageLog"> | string
   userId?: Prisma.StringNullableFilter<"ZaloMessageLog"> | string | null
   zaloUserId?: Prisma.StringNullableFilter<"ZaloMessageLog"> | string | null
-  phone?: Prisma.StringNullableFilter<"ZaloMessageLog"> | string | null
   channel?: Prisma.StringFilter<"ZaloMessageLog"> | string
   notificationType?: Prisma.StringNullableFilter<"ZaloMessageLog"> | string | null
-  templateId?: Prisma.StringNullableFilter<"ZaloMessageLog"> | string | null
   content?: Prisma.StringFilter<"ZaloMessageLog"> | string
   status?: Prisma.StringFilter<"ZaloMessageLog"> | string
   providerMsgId?: Prisma.StringNullableFilter<"ZaloMessageLog"> | string | null
@@ -253,10 +237,8 @@ export type ZaloMessageLogOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrderInput | Prisma.SortOrder
   zaloUserId?: Prisma.SortOrderInput | Prisma.SortOrder
-  phone?: Prisma.SortOrderInput | Prisma.SortOrder
   channel?: Prisma.SortOrder
   notificationType?: Prisma.SortOrderInput | Prisma.SortOrder
-  templateId?: Prisma.SortOrderInput | Prisma.SortOrder
   content?: Prisma.SortOrder
   status?: Prisma.SortOrder
   providerMsgId?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -273,10 +255,8 @@ export type ZaloMessageLogWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.ZaloMessageLogWhereInput | Prisma.ZaloMessageLogWhereInput[]
   userId?: Prisma.StringNullableFilter<"ZaloMessageLog"> | string | null
   zaloUserId?: Prisma.StringNullableFilter<"ZaloMessageLog"> | string | null
-  phone?: Prisma.StringNullableFilter<"ZaloMessageLog"> | string | null
   channel?: Prisma.StringFilter<"ZaloMessageLog"> | string
   notificationType?: Prisma.StringNullableFilter<"ZaloMessageLog"> | string | null
-  templateId?: Prisma.StringNullableFilter<"ZaloMessageLog"> | string | null
   content?: Prisma.StringFilter<"ZaloMessageLog"> | string
   status?: Prisma.StringFilter<"ZaloMessageLog"> | string
   providerMsgId?: Prisma.StringNullableFilter<"ZaloMessageLog"> | string | null
@@ -290,10 +270,8 @@ export type ZaloMessageLogOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrderInput | Prisma.SortOrder
   zaloUserId?: Prisma.SortOrderInput | Prisma.SortOrder
-  phone?: Prisma.SortOrderInput | Prisma.SortOrder
   channel?: Prisma.SortOrder
   notificationType?: Prisma.SortOrderInput | Prisma.SortOrder
-  templateId?: Prisma.SortOrderInput | Prisma.SortOrder
   content?: Prisma.SortOrder
   status?: Prisma.SortOrder
   providerMsgId?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -312,10 +290,8 @@ export type ZaloMessageLogScalarWhereWithAggregatesInput = {
   id?: Prisma.StringWithAggregatesFilter<"ZaloMessageLog"> | string
   userId?: Prisma.StringNullableWithAggregatesFilter<"ZaloMessageLog"> | string | null
   zaloUserId?: Prisma.StringNullableWithAggregatesFilter<"ZaloMessageLog"> | string | null
-  phone?: Prisma.StringNullableWithAggregatesFilter<"ZaloMessageLog"> | string | null
   channel?: Prisma.StringWithAggregatesFilter<"ZaloMessageLog"> | string
   notificationType?: Prisma.StringNullableWithAggregatesFilter<"ZaloMessageLog"> | string | null
-  templateId?: Prisma.StringNullableWithAggregatesFilter<"ZaloMessageLog"> | string | null
   content?: Prisma.StringWithAggregatesFilter<"ZaloMessageLog"> | string
   status?: Prisma.StringWithAggregatesFilter<"ZaloMessageLog"> | string
   providerMsgId?: Prisma.StringNullableWithAggregatesFilter<"ZaloMessageLog"> | string | null
@@ -327,10 +303,8 @@ export type ZaloMessageLogScalarWhereWithAggregatesInput = {
 export type ZaloMessageLogCreateInput = {
   id?: string
   zaloUserId?: string | null
-  phone?: string | null
   channel: string
   notificationType?: string | null
-  templateId?: string | null
   content: string
   status?: string
   providerMsgId?: string | null
@@ -344,10 +318,8 @@ export type ZaloMessageLogUncheckedCreateInput = {
   id?: string
   userId?: string | null
   zaloUserId?: string | null
-  phone?: string | null
   channel: string
   notificationType?: string | null
-  templateId?: string | null
   content: string
   status?: string
   providerMsgId?: string | null
@@ -359,10 +331,8 @@ export type ZaloMessageLogUncheckedCreateInput = {
 export type ZaloMessageLogUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   zaloUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   channel?: Prisma.StringFieldUpdateOperationsInput | string
   notificationType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  templateId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   providerMsgId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -376,10 +346,8 @@ export type ZaloMessageLogUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   zaloUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   channel?: Prisma.StringFieldUpdateOperationsInput | string
   notificationType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  templateId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   providerMsgId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -392,10 +360,8 @@ export type ZaloMessageLogCreateManyInput = {
   id?: string
   userId?: string | null
   zaloUserId?: string | null
-  phone?: string | null
   channel: string
   notificationType?: string | null
-  templateId?: string | null
   content: string
   status?: string
   providerMsgId?: string | null
@@ -407,10 +373,8 @@ export type ZaloMessageLogCreateManyInput = {
 export type ZaloMessageLogUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   zaloUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   channel?: Prisma.StringFieldUpdateOperationsInput | string
   notificationType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  templateId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   providerMsgId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -423,10 +387,8 @@ export type ZaloMessageLogUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   zaloUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   channel?: Prisma.StringFieldUpdateOperationsInput | string
   notificationType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  templateId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   providerMsgId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -449,10 +411,8 @@ export type ZaloMessageLogCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   zaloUserId?: Prisma.SortOrder
-  phone?: Prisma.SortOrder
   channel?: Prisma.SortOrder
   notificationType?: Prisma.SortOrder
-  templateId?: Prisma.SortOrder
   content?: Prisma.SortOrder
   status?: Prisma.SortOrder
   providerMsgId?: Prisma.SortOrder
@@ -465,10 +425,8 @@ export type ZaloMessageLogMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   zaloUserId?: Prisma.SortOrder
-  phone?: Prisma.SortOrder
   channel?: Prisma.SortOrder
   notificationType?: Prisma.SortOrder
-  templateId?: Prisma.SortOrder
   content?: Prisma.SortOrder
   status?: Prisma.SortOrder
   providerMsgId?: Prisma.SortOrder
@@ -481,10 +439,8 @@ export type ZaloMessageLogMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   zaloUserId?: Prisma.SortOrder
-  phone?: Prisma.SortOrder
   channel?: Prisma.SortOrder
   notificationType?: Prisma.SortOrder
-  templateId?: Prisma.SortOrder
   content?: Prisma.SortOrder
   status?: Prisma.SortOrder
   providerMsgId?: Prisma.SortOrder
@@ -538,10 +494,8 @@ export type ZaloMessageLogUncheckedUpdateManyWithoutUserNestedInput = {
 export type ZaloMessageLogCreateWithoutUserInput = {
   id?: string
   zaloUserId?: string | null
-  phone?: string | null
   channel: string
   notificationType?: string | null
-  templateId?: string | null
   content: string
   status?: string
   providerMsgId?: string | null
@@ -553,10 +507,8 @@ export type ZaloMessageLogCreateWithoutUserInput = {
 export type ZaloMessageLogUncheckedCreateWithoutUserInput = {
   id?: string
   zaloUserId?: string | null
-  phone?: string | null
   channel: string
   notificationType?: string | null
-  templateId?: string | null
   content: string
   status?: string
   providerMsgId?: string | null
@@ -598,10 +550,8 @@ export type ZaloMessageLogScalarWhereInput = {
   id?: Prisma.StringFilter<"ZaloMessageLog"> | string
   userId?: Prisma.StringNullableFilter<"ZaloMessageLog"> | string | null
   zaloUserId?: Prisma.StringNullableFilter<"ZaloMessageLog"> | string | null
-  phone?: Prisma.StringNullableFilter<"ZaloMessageLog"> | string | null
   channel?: Prisma.StringFilter<"ZaloMessageLog"> | string
   notificationType?: Prisma.StringNullableFilter<"ZaloMessageLog"> | string | null
-  templateId?: Prisma.StringNullableFilter<"ZaloMessageLog"> | string | null
   content?: Prisma.StringFilter<"ZaloMessageLog"> | string
   status?: Prisma.StringFilter<"ZaloMessageLog"> | string
   providerMsgId?: Prisma.StringNullableFilter<"ZaloMessageLog"> | string | null
@@ -613,10 +563,8 @@ export type ZaloMessageLogScalarWhereInput = {
 export type ZaloMessageLogCreateManyUserInput = {
   id?: string
   zaloUserId?: string | null
-  phone?: string | null
   channel: string
   notificationType?: string | null
-  templateId?: string | null
   content: string
   status?: string
   providerMsgId?: string | null
@@ -628,10 +576,8 @@ export type ZaloMessageLogCreateManyUserInput = {
 export type ZaloMessageLogUpdateWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   zaloUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   channel?: Prisma.StringFieldUpdateOperationsInput | string
   notificationType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  templateId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   providerMsgId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -643,10 +589,8 @@ export type ZaloMessageLogUpdateWithoutUserInput = {
 export type ZaloMessageLogUncheckedUpdateWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   zaloUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   channel?: Prisma.StringFieldUpdateOperationsInput | string
   notificationType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  templateId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   providerMsgId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -658,10 +602,8 @@ export type ZaloMessageLogUncheckedUpdateWithoutUserInput = {
 export type ZaloMessageLogUncheckedUpdateManyWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   zaloUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   channel?: Prisma.StringFieldUpdateOperationsInput | string
   notificationType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  templateId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   providerMsgId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -676,10 +618,8 @@ export type ZaloMessageLogSelect<ExtArgs extends runtime.Types.Extensions.Intern
   id?: boolean
   userId?: boolean
   zaloUserId?: boolean
-  phone?: boolean
   channel?: boolean
   notificationType?: boolean
-  templateId?: boolean
   content?: boolean
   status?: boolean
   providerMsgId?: boolean
@@ -693,10 +633,8 @@ export type ZaloMessageLogSelectCreateManyAndReturn<ExtArgs extends runtime.Type
   id?: boolean
   userId?: boolean
   zaloUserId?: boolean
-  phone?: boolean
   channel?: boolean
   notificationType?: boolean
-  templateId?: boolean
   content?: boolean
   status?: boolean
   providerMsgId?: boolean
@@ -710,10 +648,8 @@ export type ZaloMessageLogSelectUpdateManyAndReturn<ExtArgs extends runtime.Type
   id?: boolean
   userId?: boolean
   zaloUserId?: boolean
-  phone?: boolean
   channel?: boolean
   notificationType?: boolean
-  templateId?: boolean
   content?: boolean
   status?: boolean
   providerMsgId?: boolean
@@ -727,10 +663,8 @@ export type ZaloMessageLogSelectScalar = {
   id?: boolean
   userId?: boolean
   zaloUserId?: boolean
-  phone?: boolean
   channel?: boolean
   notificationType?: boolean
-  templateId?: boolean
   content?: boolean
   status?: boolean
   providerMsgId?: boolean
@@ -739,7 +673,7 @@ export type ZaloMessageLogSelectScalar = {
   sentAt?: boolean
 }
 
-export type ZaloMessageLogOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "zaloUserId" | "phone" | "channel" | "notificationType" | "templateId" | "content" | "status" | "providerMsgId" | "errorMessage" | "createdAt" | "sentAt", ExtArgs["result"]["zaloMessageLog"]>
+export type ZaloMessageLogOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "zaloUserId" | "channel" | "notificationType" | "content" | "status" | "providerMsgId" | "errorMessage" | "createdAt" | "sentAt", ExtArgs["result"]["zaloMessageLog"]>
 export type ZaloMessageLogInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.ZaloMessageLog$userArgs<ExtArgs>
 }
@@ -759,10 +693,8 @@ export type $ZaloMessageLogPayload<ExtArgs extends runtime.Types.Extensions.Inte
     id: string
     userId: string | null
     zaloUserId: string | null
-    phone: string | null
     channel: string
     notificationType: string | null
-    templateId: string | null
     content: string
     status: string
     providerMsgId: string | null
@@ -1196,10 +1128,8 @@ export interface ZaloMessageLogFieldRefs {
   readonly id: Prisma.FieldRef<"ZaloMessageLog", 'String'>
   readonly userId: Prisma.FieldRef<"ZaloMessageLog", 'String'>
   readonly zaloUserId: Prisma.FieldRef<"ZaloMessageLog", 'String'>
-  readonly phone: Prisma.FieldRef<"ZaloMessageLog", 'String'>
   readonly channel: Prisma.FieldRef<"ZaloMessageLog", 'String'>
   readonly notificationType: Prisma.FieldRef<"ZaloMessageLog", 'String'>
-  readonly templateId: Prisma.FieldRef<"ZaloMessageLog", 'String'>
   readonly content: Prisma.FieldRef<"ZaloMessageLog", 'String'>
   readonly status: Prisma.FieldRef<"ZaloMessageLog", 'String'>
   readonly providerMsgId: Prisma.FieldRef<"ZaloMessageLog", 'String'>

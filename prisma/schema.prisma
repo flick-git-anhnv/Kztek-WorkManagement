@@ -20,13 +20,13 @@ model User {
   title        String?
   role         String   @default("MEMBER") // ADMIN | MEMBER | VIEWER
   teamId       String?
-  phone        String? // Số điện thoại (dùng để gửi Zalo ZNS) - Admin nhập tay
-  // Zalo OA follower ID - tự liên kết qua mã xác nhận. @unique an toàn trên PostgreSQL (cho phép nhiều NULL);
-  // khi liên kết, lib/zalo/link.ts gỡ liên kết cũ trước để không vi phạm ràng buộc.
-  zaloUserId   String?   @unique
-  zaloLinkedAt DateTime? // Thời điểm liên kết Zalo OA thành công
+  phone        String? // Số điện thoại liên hệ - Admin nhập tay
+  // Zalo qua KZ-Messtie: threadId (uid Zalo) được cache sau lần gửi đầu tiên theo SĐT (không cần liên kết thủ công).
+  messtieThreadId String?   @unique
+  messtieLinkedAt DateTime?
+  messtieNoZaloPhone String? // SĐT (đã chuẩn hóa) từng bị KZ-Messtie trả 404 -> không gửi lại cho tới khi đổi SĐT
   // Discord user ID (snowflake) - liên kết qua OAuth2 "Kết nối Discord" (tự phục vụ) HOẶC Admin nhập tay
-  // (giống hai cách liên kết Zalo). @unique như zaloUserId — luồng liên kết gỡ liên kết cũ trước khi gắn.
+  // @unique — luồng liên kết gỡ liên kết cũ trước khi gắn.
   discordUserId   String?   @unique
   discordUsername String? // username Discord hiển thị, có được từ OAuth identify — chỉ để hiển thị UI
   discordLinkedAt DateTime?
@@ -45,7 +45,6 @@ model User {
   receivedNotifications  Notification[]     @relation("UserNotifications")
   triggeredNotifications Notification[]     @relation("ActorNotifications")
   zaloMessageLogs        ZaloMessageLog[]
-  zaloLinkCodes          ZaloLinkCode[]
   discordMessageLogs     DiscordMessageLog[]
   notificationPreference UserNotificationPreference?
 }
@@ -388,27 +387,20 @@ model SystemSetting {
   notifyOnComment      Boolean  @default(true)
   enableRealtimeSse    Boolean  @default(true)
 
-  // Zalo Integration Settings (Official Account + ZNS)
-  enableZaloIntegration    Boolean   @default(false)
-  zaloAppId                String?   @default("")
-  zaloAppSecret            String?   @default("")
-  zaloOaId                 String?   @default("")
-  zaloOaSecretKey          String?   @default("") // OA Secret Key dùng để verify webhook signature
-  zaloAccessToken          String?   @default("")
-  zaloRefreshToken         String?   @default("")
-  zaloTokenExpiresAt       DateTime?
-  zaloZnsTemplateId        String?   @default("")
-  notifyZaloOnAssign       Boolean   @default(false)
-  notifyZaloOnStatusChange Boolean   @default(false)
-  notifyZaloOnComment      Boolean   @default(false)
+  // KZ-Messtie (hệ thống điều phối tin nhắn Zalo): work-manager là một "client". Secret + keyring mã hóa AES-GCM (crypto-secrets).
+  enableMesstie          Boolean @default(false)
+  messtieBaseUrl         String? // VD https://messtie.kztek.net
+  messtieClientId        String?
+  messtieClientSecret    String? @db.Text
+  messtieKeyring         String? @db.Text // JSON {kid: key base64}, mã hóa
+  messtieCurrentKid      String?
+  messtieNotifyOnAssign  Boolean @default(true)
+  messtieNotifyOnStatusChange Boolean @default(false)
+  messtieNotifyOnComment Boolean @default(false)
+  messtieOverdueReminder Boolean @default(false) // nhắc việc quá hạn (tin tổng hợp mỗi người, 1 lần/ngày)
+  messtieOverdueHour     Int     @default(8) // giờ gửi (0-23, giờ Việt Nam)
+  messtieOverdueLastRunOn String? // yyyy-mm-dd (giờ VN) của lần chạy gần nhất — chống gửi trùng
 
-  // Zalo cá nhân (zca-js): đăng nhập bằng QR, gửi tin theo SĐT của member. Credentials được mã hóa AES-GCM, KHÔNG ghi ra data/system-config.json.
-  enableZaloPersonal          Boolean   @default(false)
-  zaloPersonalCredentials     String?   @db.Text
-  zaloPersonalAccountId       String?
-  zaloPersonalAccountName     String?
-  zaloPersonalLoggedAt        DateTime?
-  notifyZaloPersonalOnAssign  Boolean   @default(true)
 
   // Discord Integration Settings (Bot DM cá nhân + Webhook kênh chung)
   enableDiscordIntegration    Boolean @default(false)
@@ -452,11 +444,9 @@ model DiscordMessageLog {
 model ZaloMessageLog {
   id               String    @id @default(cuid())
   userId           String?
-  zaloUserId       String? // Zalo OA follower ID nhận tin (kênh OA)
-  phone            String? // Số điện thoại nhận tin (kênh ZNS)
-  channel          String // ZNS | OA
+  zaloUserId       String? // threadId Zalo nhận tin (kênh MESSTIE)
+    channel          String // MESSTIE
   notificationType String? // ASSIGNED | STATUS_CHANGED | COMMENTED | MENTIONED | TEST
-  templateId       String?
   content          String    @db.Text
   status           String    @default("PENDING") // PENDING | SENT | FAILED
   providerMsgId    String?
@@ -471,16 +461,4 @@ model ZaloMessageLog {
   @@index([status])
 }
 
-model ZaloLinkCode {
-  id         String    @id @default(cuid())
-  code       String    @unique
-  userId     String
-  expiresAt  DateTime
-  consumedAt DateTime?
-  createdAt  DateTime  @default(now())
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-
-  @@index([userId])
-}
 

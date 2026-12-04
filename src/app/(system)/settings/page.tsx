@@ -38,8 +38,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { MesstiePanel } from "@/components/settings/messtie-panel";
 import { boardHref } from "@/lib/board-link";
-import { ZaloPersonalPanel } from "@/components/settings/zalo-personal-panel";
 import { SETTINGS_SECTIONS, type SettingsSection } from "@/lib/permissions";
 
 type SettingsAccess = { canView: boolean; canEdit: Record<SettingsSection, boolean> };
@@ -85,20 +85,6 @@ type SystemConfigState = {
     notifyOnComment: boolean;
     enableRealtimeSse: boolean;
   };
-  zalo: {
-    enabled: boolean;
-    appId: string;
-    appSecret: string;
-    oaId: string;
-    oaSecretKey: string;
-    accessToken: string;
-    refreshToken: string;
-    tokenExpiresAt: string | null;
-    znsTemplateId: string;
-    notifyOnAssign: boolean;
-    notifyOnStatusChange: boolean;
-    notifyOnComment: boolean;
-  };
   discord: {
     enabled: boolean;
     clientId: string;
@@ -120,14 +106,13 @@ export default function AdminSettingsPage() {
   const router = useRouter();
   const projectId = useActiveProjectId();
 
-  const [activeTab, setActiveTab] = useState<"smtp" | "branding" | "notifications" | "zalo" | "zaloPersonal" | "discord" | "diagnostics">("smtp");
+  const [activeTab, setActiveTab] = useState<"smtp" | "branding" | "notifications" | "messtie" | "discord" | "diagnostics">("smtp");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [accessDenied, setAccessDenied] = useState(false);
   const [access, setAccess] = useState<SettingsAccess>(NO_ACCESS);
   const canEditAny = SETTINGS_SECTIONS.some((section) => access.canEdit[section]);
   const [showPassword, setShowPassword] = useState(false);
-  const [showZaloSecret, setShowZaloSecret] = useState(false);
 
   // Success / Error Alerts
   const [successMessage, setSuccessMessage] = useState("");
@@ -138,11 +123,6 @@ export default function AdminSettingsPage() {
   const [sendingTest, setSendingTest] = useState(false);
   const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
 
-  // Test Zalo state
-  const [testZaloUserId, setTestZaloUserId] = useState("");
-  const [testZaloPhone, setTestZaloPhone] = useState("");
-  const [sendingZaloTest, setSendingZaloTest] = useState<"OA" | "ZNS" | null>(null);
-  const [zaloTestResult, setZaloTestResult] = useState<{ success: boolean; message: string } | null>(null);
 
   // Test Discord state
   const [testDiscordUserId, setTestDiscordUserId] = useState("");
@@ -174,20 +154,6 @@ export default function AdminSettingsPage() {
       notifyOnStatusChange: true,
       notifyOnComment: true,
       enableRealtimeSse: true,
-    },
-    zalo: {
-      enabled: false,
-      appId: "",
-      appSecret: "",
-      oaId: "",
-      oaSecretKey: "",
-      accessToken: "",
-      refreshToken: "",
-      tokenExpiresAt: null,
-      znsTemplateId: "",
-      notifyOnAssign: false,
-      notifyOnStatusChange: false,
-      notifyOnComment: false,
     },
     discord: {
       enabled: false,
@@ -231,20 +197,6 @@ export default function AdminSettingsPage() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount: setState chỉ chạy sau await, rule không phân tích được biên async
     fetchConfig();
-
-    // Xử lý kết quả redirect về từ Zalo OAuth callback (?zalo_oauth=connected|error)
-    const searchParams = new URLSearchParams(window.location.search);
-    const zaloOauthStatus = searchParams.get("zalo_oauth");
-    if (zaloOauthStatus === "connected") {
-      setActiveTab("zalo");
-      setSuccessMessage("✓ Kết nối Zalo OA thành công! Access token đã được lưu vào CSDL.");
-    } else if (zaloOauthStatus === "error") {
-      setActiveTab("zalo");
-      setErrorMessage(searchParams.get("zalo_oauth_message") || "Kết nối Zalo OA thất bại");
-    }
-    if (zaloOauthStatus) {
-      window.history.replaceState({}, "", window.location.pathname);
-    }
   }, []);
 
   async function handleSaveConfig(e?: React.FormEvent | React.MouseEvent) {
@@ -262,7 +214,8 @@ export default function AdminSettingsPage() {
         // Chỉ gửi các nhóm cấu hình được quyền sửa — server từ chối (403) nếu có nhóm không được phép
         body: JSON.stringify(
           Object.fromEntries(
-            SETTINGS_SECTIONS.filter((section) => access.canEdit[section]).map((section) => [section, config[section]])
+            // "zalo" (KZ-Messtie) có API lưu riêng, không thuộc cấu hình hệ thống này
+            SETTINGS_SECTIONS.filter((section): section is Exclude<SettingsSection, "zalo"> => section !== "zalo" && access.canEdit[section]).map((section) => [section, config[section]])
           )
         ),
       });
@@ -324,51 +277,6 @@ export default function AdminSettingsPage() {
     } finally {
       setSendingTest(false);
     }
-  }
-
-  async function handleSendZaloTest(channel: "OA" | "ZNS") {
-    if (channel === "OA" && !testZaloUserId) {
-      alert("Vui lòng nhập Zalo User ID để gửi thử qua OA");
-      return;
-    }
-    if (channel === "ZNS" && !testZaloPhone) {
-      alert("Vui lòng nhập số điện thoại để gửi thử qua ZNS");
-      return;
-    }
-
-    setSendingZaloTest(channel);
-    setZaloTestResult(null);
-
-    try {
-      const res = await fetch("/api/integrations/zalo/test-send", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          channel,
-          zaloUserId: channel === "OA" ? testZaloUserId : undefined,
-          phone: channel === "ZNS" ? testZaloPhone : undefined,
-        }),
-      });
-      const data = await res.json();
-      setZaloTestResult({
-        success: res.ok,
-        message: res.ok ? data.message || "Gửi thử thành công!" : data.error || "Gửi thử thất bại",
-      });
-    } catch {
-      setZaloTestResult({ success: false, message: "Lỗi kết nối khi gửi thử Zalo" });
-    } finally {
-      setSendingZaloTest(null);
-    }
-  }
-
-  function getZaloAuthorizationUrl(): string {
-    const redirectUri = `${(config.branding.appUrl || window.location.origin).replace(/\/+$/, "")}/api/integrations/zalo/oauth/callback`;
-    const params = new URLSearchParams({
-      app_id: config.zalo.appId,
-      redirect_uri: redirectUri,
-      state: projectId,
-    });
-    return `https://oauth.zaloapp.com/v4/oa/permission?${params.toString()}`;
   }
 
   async function handleSendDiscordTest(channel: "DM" | "WEBHOOK") {
@@ -555,32 +463,15 @@ export default function AdminSettingsPage() {
         </button>
 
         <button
-          onClick={() => setActiveTab("zalo")}
+          onClick={() => setActiveTab("messtie")}
           className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition-all duration-200 cursor-pointer whitespace-nowrap rounded-t-xl ${
-            activeTab === "zalo"
-              ? "border-accent text-accent bg-accent/5 font-extrabold"
-              : "border-transparent text-muted hover:text-foreground hover:bg-surface-2"
-          }`}
-        >
-          <MessageCircle className="h-4 w-4 shrink-0" />
-          <span>Zalo (ZNS/OA)</span>
-          {!config.zalo.enabled && (
-            <span className="px-1.5 py-0.1 rounded text-[8px] font-black bg-surface-3 text-muted border border-line font-mono">
-              CHƯA BẬT
-            </span>
-          )}
-        </button>
-
-        <button
-          onClick={() => setActiveTab("zaloPersonal")}
-          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition-all duration-200 cursor-pointer whitespace-nowrap rounded-t-xl ${
-            activeTab === "zaloPersonal"
+            activeTab === "messtie"
               ? "border-accent text-accent bg-accent/5 font-extrabold"
               : "border-transparent text-muted hover:text-foreground hover:bg-surface-2"
           }`}
         >
           <Smartphone className="h-4 w-4 shrink-0" />
-          <span>Zalo Cá Nhân (QR)</span>
+          <span>KZ-Messtie (Zalo)</span>
         </button>
 
         <button
@@ -1139,242 +1030,8 @@ export default function AdminSettingsPage() {
         </fieldset>
       )}
 
-      {/* Tab: Tích hợp Zalo (ZNS/OA) */}
-      {activeTab === "zalo" && (
-        <fieldset key="zalo" disabled={!access.canEdit.zalo} className="grid grid-cols-1 lg:grid-cols-2 gap-6 min-w-0 border-0 p-0 m-0">
-          {!access.canEdit.zalo && <ReadOnlyNotice className="lg:col-span-2" />}
-          {/* Card 1: Thông số kết nối App/OA */}
-          <div className="rounded-2xl border border-line bg-surface p-5 sm:p-6 space-y-4 shadow-sm flex flex-col justify-between">
-            <div className="space-y-4">
-              <div className="font-bold text-xs text-foreground flex items-center gap-2 border-b border-line/60 pb-3 justify-between">
-                <span className="flex items-center gap-2">
-                  <MessageCircle className="h-4 w-4 text-accent" /> Thông Số Ứng Dụng Zalo Developer
-                </span>
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={config.zalo.enabled}
-                    onChange={(e) => setConfig({ ...config, zalo: { ...config.zalo, enabled: e.target.checked } })}
-                    className="rounded border-line text-accent h-4 w-4"
-                  />
-                  <span className="text-[11px] font-semibold">Bật tích hợp</span>
-                </label>
-              </div>
-
-              <div className="rounded-xl border border-dashed border-line bg-surface-2/60 p-3 text-[11px] text-muted leading-relaxed">
-                Tạo App tại <a href="https://developers.zalo.me" target="_blank" rel="noreferrer" className="text-accent font-semibold underline">developers.zalo.me</a>, gắn với Official Account đã đăng ký tại <a href="https://oa.zalo.me" target="_blank" rel="noreferrer" className="text-accent font-semibold underline">oa.zalo.me</a>. Sau đó khai báo <strong>Webhook URL</strong> = <code className="font-mono text-foreground">{(config.branding.appUrl || "").replace(/\/+$/, "")}/api/integrations/zalo/webhook</code> và <strong>OAuth Redirect URL</strong> = <code className="font-mono text-foreground">{(config.branding.appUrl || "").replace(/\/+$/, "")}/api/integrations/zalo/oauth/callback</code> trong cấu hình App.
-              </div>
-
-              <div className="space-y-1.5">
-                <Label className="text-xs font-semibold">App ID</Label>
-                <Input
-                  placeholder="VD: 1234567890123456789"
-                  value={config.zalo.appId}
-                  onChange={(e) => setConfig({ ...config, zalo: { ...config.zalo, appId: e.target.value } })}
-                  className="h-9 text-xs bg-surface-2 font-mono"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label className="text-xs font-semibold">App Secret Key</Label>
-                <div className="relative">
-                  <Input
-                    type={showZaloSecret ? "text" : "password"}
-                    placeholder="Secret Key từ developers.zalo.me"
-                    value={config.zalo.appSecret}
-                    onChange={(e) => setConfig({ ...config, zalo: { ...config.zalo, appSecret: e.target.value } })}
-                    className="h-9 text-xs bg-surface-2 pr-9 font-mono"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowZaloSecret(!showZaloSecret)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-foreground cursor-pointer p-1"
-                  >
-                    {showZaloSecret ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4 text-accent" />}
-                  </button>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold">Official Account ID</Label>
-                  <Input
-                    placeholder="OA ID"
-                    value={config.zalo.oaId}
-                    onChange={(e) => setConfig({ ...config, zalo: { ...config.zalo, oaId: e.target.value } })}
-                    className="h-9 text-xs bg-surface-2 font-mono"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold">OA Secret Key (verify webhook)</Label>
-                  <Input
-                    type="password"
-                    placeholder="OA Secret Key"
-                    value={config.zalo.oaSecretKey}
-                    onChange={(e) => setConfig({ ...config, zalo: { ...config.zalo, oaSecretKey: e.target.value } })}
-                    className="h-9 text-xs bg-surface-2 font-mono"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label className="text-xs font-semibold">ZNS Template ID (đã được Zalo duyệt)</Label>
-                <Input
-                  placeholder="VD: 123456"
-                  value={config.zalo.znsTemplateId}
-                  onChange={(e) => setConfig({ ...config, zalo: { ...config.zalo, znsTemplateId: e.target.value } })}
-                  className="h-9 text-xs bg-surface-2 font-mono"
-                />
-              </div>
-            </div>
-
-            <div className="pt-4 border-t border-line flex justify-end">
-              <Button
-                type="button"
-                onClick={handleSaveConfig}
-                disabled={saving}
-                className="font-bold text-xs gap-1.5 bg-accent hover:bg-accent/90 text-white cursor-pointer h-9"
-              >
-                <Save className="h-3.5 w-3.5" /> {saving ? "Đang lưu..." : "Lưu Cấu Hình Zalo"}
-              </Button>
-            </div>
-          </div>
-
-          {/* Card 2: Kết nối OAuth, Quy tắc thông báo & Gửi thử */}
-          <div className="rounded-2xl border border-line bg-surface p-5 sm:p-6 space-y-4 shadow-sm flex flex-col justify-between">
-            <div className="space-y-4">
-              <div className="font-bold text-xs text-foreground flex items-center gap-2 border-b border-line/60 pb-3">
-                <Link2 className="h-4 w-4 text-accent" /> Kết Nối OAuth & Trạng Thái Token
-              </div>
-
-              <div className="p-3 rounded-xl bg-surface-2/70 border border-line space-y-2">
-                <div className="flex items-center justify-between text-[11px]">
-                  <span className="text-muted">Access Token:</span>
-                  <span className={`font-bold font-mono ${config.zalo.accessToken ? "text-emerald-600" : "text-muted"}`}>
-                    {config.zalo.accessToken ? "Đã có • •" : "Chưa kết nối"}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between text-[11px]">
-                  <span className="text-muted">Hết hạn lúc:</span>
-                  <span className="font-semibold font-mono text-foreground">
-                    {config.zalo.tokenExpiresAt ? new Date(config.zalo.tokenExpiresAt).toLocaleString("vi-VN") : "—"}
-                  </span>
-                </div>
-              </div>
-
-              {!access.canEdit.zalo ? null : config.zalo.appId ? (
-                <a
-                  href={getZaloAuthorizationUrl()}
-                  className="flex items-center justify-center gap-2 rounded-xl bg-accent hover:bg-accent/90 text-white text-xs font-bold h-9 px-4 transition-colors"
-                >
-                  <Link2 className="h-3.5 w-3.5" /> Kết Nối OA (OAuth Zalo)
-                </a>
-              ) : (
-                <div className="text-[11px] text-muted italic">Nhập & lưu App ID trước khi kết nối OAuth.</div>
-              )}
-              <p className="text-[11px] text-muted leading-relaxed">
-                Cần lưu App ID/Secret trước, App phải khai báo đúng Redirect URL ở trên tại developers.zalo.me. Access token hết hạn sau 1 giờ, hệ thống tự làm mới bằng refresh_token khi gửi tin.
-              </p>
-
-              <div className="border-t border-line/60 pt-3 space-y-3">
-                <div className="text-xs font-bold text-foreground">Quy Tắc Kích Hoạt Thông Báo Zalo</div>
-                <label className="flex items-center gap-2.5 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={config.zalo.notifyOnAssign}
-                    onChange={(e) => setConfig({ ...config, zalo: { ...config.zalo, notifyOnAssign: e.target.checked } })}
-                    className="rounded border-line text-accent h-4 w-4"
-                  />
-                  <span className="text-[11px] font-medium">Giao việc mới</span>
-                </label>
-                <label className="flex items-center gap-2.5 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={config.zalo.notifyOnStatusChange}
-                    onChange={(e) => setConfig({ ...config, zalo: { ...config.zalo, notifyOnStatusChange: e.target.checked } })}
-                    className="rounded border-line text-accent h-4 w-4"
-                  />
-                  <span className="text-[11px] font-medium">Đổi trạng thái công việc</span>
-                </label>
-                <label className="flex items-center gap-2.5 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={config.zalo.notifyOnComment}
-                    onChange={(e) => setConfig({ ...config, zalo: { ...config.zalo, notifyOnComment: e.target.checked } })}
-                    className="rounded border-line text-accent h-4 w-4"
-                  />
-                  <span className="text-[11px] font-medium">Bình luận & nhắc đến (@mention)</span>
-                </label>
-              </div>
-
-              <div className="rounded-xl border border-dashed border-line bg-surface-2/60 p-4 space-y-3 mt-2">
-                <div className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                  <Send className="h-3.5 w-3.5 text-accent" /> Gửi Thử Nghiệm
-                </div>
-                <div className="flex gap-2">
-                  <Input
-                    placeholder="Zalo User ID (đã follow OA)"
-                    value={testZaloUserId}
-                    onChange={(e) => setTestZaloUserId(e.target.value)}
-                    className="h-9 text-xs bg-surface font-mono"
-                  />
-                  <Button
-                    type="button"
-                    onClick={() => handleSendZaloTest("OA")}
-                    disabled={sendingZaloTest !== null}
-                    className="shrink-0 text-xs font-bold gap-1 bg-accent hover:bg-accent/90 text-white cursor-pointer h-9 px-3"
-                  >
-                    {sendingZaloTest === "OA" ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <MessageCircle className="h-3.5 w-3.5" />}
-                    <span>OA</span>
-                  </Button>
-                </div>
-                <div className="flex gap-2">
-                  <Input
-                    placeholder="Số điện thoại (ZNS)"
-                    value={testZaloPhone}
-                    onChange={(e) => setTestZaloPhone(e.target.value)}
-                    className="h-9 text-xs bg-surface font-mono"
-                  />
-                  <Button
-                    type="button"
-                    onClick={() => handleSendZaloTest("ZNS")}
-                    disabled={sendingZaloTest !== null}
-                    className="shrink-0 text-xs font-bold gap-1 bg-accent hover:bg-accent/90 text-white cursor-pointer h-9 px-3"
-                  >
-                    {sendingZaloTest === "ZNS" ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Smartphone className="h-3.5 w-3.5" />}
-                    <span>ZNS</span>
-                  </Button>
-                </div>
-
-                {zaloTestResult && (
-                  <div
-                    className={`p-2.5 rounded-lg text-xs font-medium ${
-                      zaloTestResult.success
-                        ? "bg-emerald-500/10 border border-emerald-500/20 text-emerald-600"
-                        : "bg-accent-subtle border border-accent/20 text-accent"
-                    }`}
-                  >
-                    {zaloTestResult.message}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="p-3 rounded-xl bg-accent/5 border border-accent/20 text-[11px] text-muted space-y-1">
-              <div className="font-bold text-accent flex items-center gap-1">
-                <Unlink className="h-3.5 w-3.5" /> Cách người dùng liên kết tài khoản Zalo:
-              </div>
-              <ul className="list-disc pl-4 space-y-0.5">
-                <li><strong>Tự liên kết (miễn phí, dùng kênh OA):</strong> user vào menu tài khoản → &quot;Kết nối Zalo&quot; → gửi mã 6 số tới OA.</li>
-                <li><strong>Admin nhập tay (dùng kênh ZNS, tính phí):</strong> nhập số điện thoại cho user tại trang Quản trị Cơ cấu & Phân quyền.</li>
-              </ul>
-            </div>
-          </div>
-        </fieldset>
-      )}
-
-      {/* Tab: Zalo cá nhân (zca-js) — đăng nhập QR, gửi tin theo SĐT member */}
-      {activeTab === "zaloPersonal" && <ZaloPersonalPanel key="zaloPersonal" canEdit={access.canEdit.zalo} />}
+      {/* Tab: KZ-Messtie — hệ thống điều phối tin nhắn Zalo */}
+      {activeTab === "messtie" && <MesstiePanel key="messtie" canEdit={access.canEdit.zalo} />}
 
       {/* Tab: Tích hợp Discord (Bot DM + Webhook kênh chung) */}
       {activeTab === "discord" && (

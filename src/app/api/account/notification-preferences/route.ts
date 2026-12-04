@@ -3,7 +3,7 @@ import { z } from "zod";
 import { getSessionUser } from "@/lib/auth";
 import { getUserNotificationPreference, updateUserNotificationPreference } from "@/lib/notification-preferences";
 import { getSystemConfigAsync } from "@/lib/system-config";
-import { prisma } from "@/lib/prisma";
+import { getMesstieConfig, isMesstieReady } from "@/lib/messtie/config";
 
 /**
  * GET: Tùy chọn thông báo cá nhân của user hiện tại + công tắc tổng hệ thống (để UI biết field nào bị khóa/mờ đi).
@@ -14,29 +14,24 @@ export async function GET() {
     return NextResponse.json({ error: "Chưa đăng nhập" }, { status: 401 });
   }
 
-  const [preference, systemConfig, personal] = await Promise.all([
+  const [preference, systemConfig, messtie] = await Promise.all([
     getUserNotificationPreference(user.id),
     getSystemConfigAsync(),
-    prisma.systemSetting.findUnique({
-      where: { id: "default" },
-      select: { enableZaloPersonal: true, zaloPersonalCredentials: true, notifyZaloPersonalOnAssign: true },
-    }),
+    getMesstieConfig(),
   ]);
 
-  // Kênh Zalo khả dụng nếu bật Zalo OA/ZNS HOẶC Zalo cá nhân (zca-js, đã đăng nhập QR) — không bắt buộc phải có OA.
-  // Zalo cá nhân hiện chỉ gửi thông báo giao việc nên chỉ mở khóa cột "Giao việc".
-  const oa = systemConfig.zalo;
-  const personalReady = !!personal?.enableZaloPersonal && !!personal.zaloPersonalCredentials;
+  // Kênh Zalo khả dụng khi KZ-Messtie đã cấu hình đủ.
+  const messtieReady = isMesstieReady(messtie);
 
   return NextResponse.json({
     preference,
     systemDefaults: {
       email: systemConfig.notifications,
-      zaloEnabled: oa.enabled || personalReady,
+      zaloEnabled: messtieReady,
       zalo: {
-        notifyOnAssign: (oa.enabled && oa.notifyOnAssign) || (personalReady && !!personal?.notifyZaloPersonalOnAssign),
-        notifyOnStatusChange: oa.enabled && oa.notifyOnStatusChange,
-        notifyOnComment: oa.enabled && oa.notifyOnComment,
+        notifyOnAssign: messtieReady && messtie.notifyOnAssign,
+        notifyOnStatusChange: messtieReady && messtie.notifyOnStatusChange,
+        notifyOnComment: messtieReady && messtie.notifyOnComment,
       },
       discordEnabled: systemConfig.discord.enabled,
       discord: {
