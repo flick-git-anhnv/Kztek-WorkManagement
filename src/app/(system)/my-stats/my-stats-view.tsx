@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { boardHref } from "@/lib/board-link";
 import {
   ResponsiveContainer,
   LineChart,
@@ -193,16 +193,14 @@ function fmtDue(iso: string | null) {
 // Đối tượng đang xem chi tiết trong modal: key = tham số detail của API
 type DetailTarget = { key: string; title: string };
 
-export default function MyStatsPage() {
-  const params = useParams<{ projectId: string }>();
-  const currentProjectId = params.projectId;
+export function MyStatsView({ initialProjectIds = [] }: { initialProjectIds?: string[] }) {
   const { theme } = useTheme();
 
   const [preset, setPreset] = useState<Preset>("month");
   const [customFrom, setCustomFrom] = useState(() => format(subDays(new Date(), 29), DATE_INPUT));
   const [customTo, setCustomTo] = useState(() => format(new Date(), DATE_INPUT));
   // Dự án đã chọn: rỗng = tất cả dự án được phép
-  const [projectIds, setProjectIds] = useState<string[]>([]);
+  const [projectIds, setProjectIds] = useState<string[]>(initialProjectIds);
   const [viewScope, setViewScope] = useState<ViewScope>("ME");
   // Nhóm đã chọn (rỗng = tất cả nhóm được phép; server tự khóa nếu chỉ phụ trách 1 nhóm)
   const [teamIds, setTeamIds] = useState<string[]>([]);
@@ -933,7 +931,6 @@ export default function MyStatsPage() {
                 total={s.overdue}
                 emptyText="Không có task nào quá hạn."
                 danger
-                currentProjectId={currentProjectId}
                 showAssignee={isMultiView}
                 onShowAll={() => openDetail("overdue", "Quá hạn (hiện tại)")}
               />
@@ -943,7 +940,6 @@ export default function MyStatsPage() {
                 tasks={data.upcomingTasks}
                 total={s.upcoming}
                 emptyText="Không có task nào đến hạn trong 7 ngày tới."
-                currentProjectId={currentProjectId}
                 showAssignee={isMultiView}
                 onShowAll={() => openDetail("upcoming", "Sắp đến hạn (7 ngày tới)")}
               />
@@ -1370,7 +1366,6 @@ function TaskList({
   total,
   emptyText,
   danger = false,
-  currentProjectId,
   showAssignee = false,
   onShowAll,
 }: {
@@ -1380,7 +1375,6 @@ function TaskList({
   total: number;
   emptyText: string;
   danger?: boolean;
-  currentProjectId: string;
   showAssignee?: boolean;
   onShowAll: () => void;
 }) {
@@ -1398,7 +1392,7 @@ function TaskList({
           {tasks.map((t) => (
             <Link
               key={t.id}
-              href={`/projects/${t.project.id || currentProjectId}/board?taskId=${t.id}`}
+              href={boardHref(t.project.id, { taskId: t.id })}
               className={`flex items-center justify-between rounded-lg border p-2.5 text-xs transition-colors hover:bg-surface-2 ${FOCUS_RING} ${
                 danger ? "border-accent/40 bg-accent-subtle" : "border-line"
               }`}

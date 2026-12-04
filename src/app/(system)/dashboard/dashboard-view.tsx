@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { ProjectFilter, useProjectScope } from "@/components/project/project-scope";
 import Link from "next/link";
 import {
   ResponsiveContainer,
@@ -64,16 +65,9 @@ const tooltipStyle = {
   padding: "6px 10px",
 };
 
-export default function ProjectDashboardPage() {
-  const params = useParams<{ projectId: string }>();
+export function DashboardView() {
+  const { projectId } = useProjectScope();
   const router = useRouter();
-  
-  // Trích xuất projectId an toàn kể cả khi useParams chậm/null trên trình duyệt cũ
-  let projectId = params?.projectId;
-  if (!projectId && typeof window !== "undefined") {
-    const match = window.location.pathname.match(/\/projects\/([^\/]+)/);
-    if (match) projectId = match[1];
-  }
 
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [updatingStatus, setUpdatingStatus] = useState(false);
@@ -311,12 +305,8 @@ export default function ProjectDashboardPage() {
           <div className="flex h-8.5 w-8.5 sm:h-9 sm:w-9 items-center justify-center rounded-lg bg-accent/15 border border-accent/30 text-accent font-bold text-xs shrink-0">
             <LayoutDashboard className="h-4 w-4" />
           </div>
-          <div className="flex items-center gap-2 min-w-0">
-            <h1 className="text-xs sm:text-sm font-bold text-foreground truncate">{project.name}</h1>
-            <span className="text-[10px] sm:text-xs font-mono text-muted bg-surface-2 px-1.5 py-0.5 rounded border border-line shrink-0">
-              {project.key}
-            </span>
-          </div>
+          <h1 className="sr-only">Dashboard dự án {project.name}</h1>
+          <ProjectFilter />
         </div>
 
         {/* Right Actions */}
@@ -558,7 +548,7 @@ export default function ProjectDashboardPage() {
                 {activeSprint.doneTasks}/{activeSprint.totalTasks} việc ({activeSprint.donePoints}/{activeSprint.totalPoints} pts)
               </span>
               <Link
-                href={`/projects/${projectId}/sprints`}
+                href={`/sprints?projectId=${projectId}`}
                 className="h-8.5 sm:h-9 px-3.5 rounded-xl bg-accent text-white hover:bg-accent-hover font-bold text-xs inline-flex items-center gap-1 shadow-md shadow-accent/25 transition-all cursor-pointer hover:scale-105 active:scale-95 shrink-0"
               >
                 <span>Chi tiết</span>
@@ -748,7 +738,7 @@ export default function ProjectDashboardPage() {
               </div>
 
               <Link
-                href={`/projects/${projectId}/reports`}
+                href={`/reports?projectId=${projectId}`}
                 className="h-8 px-2.5 sm:px-3 rounded-lg bg-accent/15 hover:bg-accent/25 text-accent border border-accent/30 text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
               >
                 <span>Báo cáo KPI</span> <ArrowUpRight className="h-3.5 w-3.5" />

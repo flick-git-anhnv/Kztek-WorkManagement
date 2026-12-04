@@ -195,7 +195,7 @@ class NotificationQueue {
       if (!task || !assignee || !actor || !project) return;
 
       const taskCode = `${project.key}-${task.number}`;
-      const directTaskUrl = `${getAppBaseUrl()}/projects/${project.id}/board?taskId=${task.id}`;
+      const directTaskUrl = `${getAppBaseUrl()}/board?projects=${project.id}&taskId=${task.id}`;
       const isSelf = assignee.id === actor.id;
       const notifyTitle = isSelf ? "Tự nhận việc" : "Giao việc mới";
       const notifyMessage = isSelf
@@ -215,7 +215,7 @@ class NotificationQueue {
             type: "ASSIGNED",
             title: notifyTitle,
             message: notifyMessage,
-            link: `/projects/${project.id}/board?taskId=${task.id}`,
+            link: `/board?projects=${project.id}&taskId=${task.id}`,
           },
         });
       }
@@ -326,7 +326,7 @@ class NotificationQueue {
 
       if (!task || !actor || !project) return;
 
-      const directTaskUrl = `${getAppBaseUrl()}/projects/${project.id}/board?taskId=${task.id}`;
+      const directTaskUrl = `${getAppBaseUrl()}/board?projects=${project.id}&taskId=${task.id}`;
       const recipientsToNotify = new Map<string, { id: string; name: string; email: string; phone: string | null; messtieThreadId: string | null; discordUserId: string | null }>();
 
       if (task.assignee && task.assignee.id !== actor.id) {
@@ -351,7 +351,7 @@ class NotificationQueue {
               type: "STATUS_CHANGED",
               title: notifyTitle,
               message: notifyMessage,
-              link: `/projects/${project.id}/board?taskId=${task.id}`,
+              link: `/board?projects=${project.id}&taskId=${task.id}`,
             },
           });
         }
@@ -450,7 +450,7 @@ class NotificationQueue {
       if (!task || !author || !project || users.length === 0) return;
 
       const taskCode = `${project.key}-${task.number}`;
-      const directTaskUrl = `${getAppBaseUrl()}/projects/${project.id}/board?taskId=${task.id}`;
+      const directTaskUrl = `${getAppBaseUrl()}/board?projects=${project.id}&taskId=${task.id}`;
       const systemCfg = getSystemConfig();
 
       for (const recipient of users) {
@@ -466,7 +466,7 @@ class NotificationQueue {
               type: "MENTIONED",
               title: notifyTitle,
               message: notifyMessage,
-              link: `/projects/${project.id}/board?taskId=${task.id}`,
+              link: `/board?projects=${project.id}&taskId=${task.id}`,
             },
           });
         }
@@ -549,7 +549,7 @@ class NotificationQueue {
 
       if (!task || !author || !project) return;
 
-      const directTaskUrl = `${getAppBaseUrl()}/projects/${project.id}/board?taskId=${task.id}`;
+      const directTaskUrl = `${getAppBaseUrl()}/board?projects=${project.id}&taskId=${task.id}`;
       const excludeSet = new Set(job.excludeUserIds || []);
       const recipients = new Map<string, { id: string; name: string; email: string; phone: string | null; messtieThreadId: string | null; discordUserId: string | null }>();
 
@@ -575,7 +575,7 @@ class NotificationQueue {
               type: "COMMENTED",
               title: notifyTitle,
               message: notifyMessage,
-              link: `/projects/${project.id}/board?taskId=${task.id}`,
+              link: `/board?projects=${project.id}&taskId=${task.id}`,
             },
           });
         }

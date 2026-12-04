@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { ProjectFilter, useProjectScope } from "@/components/project/project-scope";
 import { format } from "date-fns";
 import {
   Rocket,
@@ -11,7 +11,6 @@ import {
   Clock,
   Calendar,
   Layers,
-  ChevronRight,
   Sparkles,
   Check,
   AlertCircle,
@@ -30,9 +29,8 @@ import { SprintDetailDialog } from "@/components/sprint/sprint-detail-dialog";
 import { TaskDialog } from "@/components/board/task-dialog";
 import { useTabCache } from "@/lib/tab-cache";
 
-export default function SprintsPage() {
-  const params = useParams<{ projectId: string }>();
-  const projectId = params.projectId;
+export function SprintsView() {
+  const { projectId } = useProjectScope();
 
   const tasksApiUrl = projectId ? `/api/projects/${projectId}/tasks` : null;
 
@@ -188,13 +186,7 @@ export default function SprintsPage() {
       {/* Header */}
       <div className="flex h-14 shrink-0 items-center justify-between border-b border-line px-3 sm:px-5 bg-surface/40 backdrop-blur-md">
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-muted">
-            <span className="hidden sm:inline">Dự án</span>
-            <ChevronRight className="h-3.5 w-3.5 text-muted/60 hidden sm:inline" />
-            <span className="text-foreground font-bold truncate max-w-[120px] sm:max-w-none">{projectName}</span>
-            <ChevronRight className="h-3.5 w-3.5 text-muted/60" />
-            <span className="text-accent font-bold">Sprints</span>
-          </div>
+          <ProjectFilter />
         </div>
 
         <Button

@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { boardHref } from "@/lib/board-link";
 import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, CheckCircle2, Clock, Loader2, Search } from "lucide-react";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -88,7 +89,7 @@ function Labels({ labels }: { labels: TaskDetail["labels"] }) {
 function TaskCode({ t }: { t: TaskDetail }) {
   return (
     <Link
-      href={`/projects/${t.projectId}/board?taskId=${t.id}`}
+      href={boardHref(t.projectId, { taskId: t.id })}
       className={`rounded text-foreground underline-offset-2 hover:text-accent hover:underline ${FOCUS_RING}`}
     >
       {t.code}
