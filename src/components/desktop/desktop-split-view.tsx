@@ -21,6 +21,7 @@ import {
   Eye,
   Activity,
 } from "lucide-react";
+import { descriptionToPlainText } from "@/lib/task-description";
 import { Dropdown } from "primereact/dropdown";
 import { ticketStatusLabel } from "@/lib/ticket-status";
 
@@ -514,7 +515,7 @@ export function DesktopSplitView({
                       <div className="p-3 rounded-xl bg-surface-2/80 border border-line space-y-2">
                         <div className="text-xs font-semibold text-muted">Mô tả</div>
                         <div className="text-xs text-foreground leading-relaxed whitespace-pre-wrap">
-                          {selectedTask.description || "Không có mô tả chi tiết."}
+                          {descriptionToPlainText(selectedTask.description) || "Không có mô tả chi tiết."}
                         </div>
                       </div>
 
