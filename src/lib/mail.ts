@@ -469,7 +469,7 @@ export function generateTaskAssignedEmailHtml(payload: TaskEmailPayload): string
   const pBadge = getPriorityBadge(payload.priority);
   const tBadge = getTypeBadge(payload.taskType || "TASK");
   const taskCode = `${escapeHtml(payload.projectKey)}-${payload.taskNumber}`;
-  const directLink = payload.taskUrl || `${getAppBaseUrl()}/projects/${payload.projectId}/board?taskId=${payload.taskId || ""}`;
+  const directLink = payload.taskUrl || `${getAppBaseUrl()}/board?projects=${payload.projectId}&taskId=${payload.taskId || ""}`;
   const safeAssignee = escapeHtml(payload.assigneeName);
   const safeAssignor = escapeHtml(payload.assignorName);
   const safeProjectName = escapeHtml(payload.projectName);
@@ -580,7 +580,7 @@ export function generateStatusChangedEmailHtml(payload: StatusChangeEmailPayload
     </div>
 
     <div style="text-align: center; margin: 24px 0;">
-      <a href="${payload.taskUrl || `${getAppBaseUrl()}/projects/${payload.projectId}/board?taskId=${payload.taskId || ""}`}" class="btn" target="_blank">
+      <a href="${payload.taskUrl || `${getAppBaseUrl()}/board?projects=${payload.projectId}&taskId=${payload.taskId || ""}`}" class="btn" target="_blank">
         Truy Cập Bảng Công Việc
       </a>
     </div>
@@ -597,7 +597,7 @@ export function generateStatusChangedEmailHtml(payload: StatusChangeEmailPayload
  * Tạo mẫu HTML Email Bình luận mới (Task Comment)
  */
 export function generateTaskCommentEmailHtml(payload: CommentEmailPayload): string {
-  const directLink = payload.taskUrl || `${getAppBaseUrl()}/projects/${payload.projectId}/board?taskId=${payload.taskId || ""}`;
+  const directLink = payload.taskUrl || `${getAppBaseUrl()}/board?projects=${payload.projectId}&taskId=${payload.taskId || ""}`;
   const safeAuthor = escapeHtml(payload.authorName);
   const safeTaskTitle = escapeHtml(payload.taskTitle);
   const safeCommentBody = escapeHtml(payload.commentBody);
@@ -706,7 +706,7 @@ export async function sendTaskAssignedEmail(payload: TaskEmailPayload): Promise<
   const html = generateTaskAssignedEmailHtml(payload);
   const taskCode = `${payload.projectKey}-${payload.taskNumber}`;
   const subject = `[KZTEK Work] Giao việc: ${taskCode} - ${payload.taskTitle}`;
-  const taskUrl = payload.taskUrl || `${getAppBaseUrl()}/projects/${payload.projectId}/board?taskId=${payload.taskId || ""}`;
+  const taskUrl = payload.taskUrl || `${getAppBaseUrl()}/board?projects=${payload.projectId}&taskId=${payload.taskId || ""}`;
 
   return sendMail({
     to: payload.assigneeEmail,
@@ -866,7 +866,7 @@ export async function sendTasksStatusBulkEmail(payload: {
 export async function sendStatusChangedEmail(payload: StatusChangeEmailPayload): Promise<EmailLogEntry> {
   const html = generateStatusChangedEmailHtml(payload);
   const subject = `[KZTEK Work] Task #${payload.taskNumber} đổi trạng thái sang ${payload.newStatus}`;
-  const taskUrl = payload.taskUrl || `${getAppBaseUrl()}/projects/${payload.projectId}/board?taskId=${payload.taskId || ""}`;
+  const taskUrl = payload.taskUrl || `${getAppBaseUrl()}/board?projects=${payload.projectId}&taskId=${payload.taskId || ""}`;
 
   return sendMail({
     to: payload.recipientEmail,
@@ -889,7 +889,7 @@ export async function sendStatusChangedEmail(payload: StatusChangeEmailPayload):
 export async function sendTaskCommentEmail(payload: CommentEmailPayload): Promise<EmailLogEntry> {
   const html = generateTaskCommentEmailHtml(payload);
   const subject = `[KZTEK Work] ${payload.authorName} đã bình luận trên task #${payload.taskNumber}`;
-  const taskUrl = payload.taskUrl || `${getAppBaseUrl()}/projects/${payload.projectId}/board?taskId=${payload.taskId || ""}`;
+  const taskUrl = payload.taskUrl || `${getAppBaseUrl()}/board?projects=${payload.projectId}&taskId=${payload.taskId || ""}`;
 
   return sendMail({
     to: payload.recipientEmail,
@@ -911,7 +911,7 @@ export async function sendTaskCommentEmail(payload: CommentEmailPayload): Promis
  */
 export function generateTaskMentionEmailHtml(payload: TaskMentionEmailPayload): string {
   const taskCode = `${escapeHtml(payload.projectKey)}-${payload.taskNumber}`;
-  const directLink = payload.taskUrl || `${getAppBaseUrl()}/projects/${payload.projectId}/board?taskId=${payload.taskId}`;
+  const directLink = payload.taskUrl || `${getAppBaseUrl()}/board?projects=${payload.projectId}&taskId=${payload.taskId}`;
   const safeAuthor = escapeHtml(payload.authorName);
   const safeRecipient = escapeHtml(payload.recipientName);
   const safeTaskTitle = escapeHtml(payload.taskTitle);
@@ -999,7 +999,7 @@ export async function sendTaskMentionEmail(payload: TaskMentionEmailPayload): Pr
   const html = generateTaskMentionEmailHtml(payload);
   const taskCode = `${payload.projectKey}-${payload.taskNumber}`;
   const subject = `[KZTEK Work] [${taskCode}] ${payload.authorName} đã nhắc đến bạn trong bình luận`;
-  const taskUrl = payload.taskUrl || `${getAppBaseUrl()}/projects/${payload.projectId}/board?taskId=${payload.taskId}`;
+  const taskUrl = payload.taskUrl || `${getAppBaseUrl()}/board?projects=${payload.projectId}&taskId=${payload.taskId}`;
 
   return sendMail({
     to: payload.recipientEmail,

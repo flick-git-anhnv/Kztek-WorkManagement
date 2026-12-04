@@ -10,7 +10,6 @@ import {
   LogOut,
   Plus,
   ChevronDown,
-  ChevronsUpDown,
   ArrowRightLeft,
   Users,
   Check,
@@ -40,8 +39,7 @@ import {
   TrendingUp,
   CheckSquare,
 } from "lucide-react";
-import { useState, useRef, useEffect, useLayoutEffect, useMemo, useCallback } from "react";
-import { createPortal } from "react-dom";
+import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import { cn } from "@/lib/utils";
 import { CommandPalette } from "@/components/desktop/command-palette";
 import { DiscordLinkModal } from "@/components/account/discord-link-modal";
@@ -57,15 +55,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog } from "primereact/dialog";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { FileUploadZone, type UploadedFileItem } from "@/components/ui/file-upload-zone";
-import { PROJECT_STATUSES, projectStatusMeta } from "@/lib/constants";
-import { SearchInput } from "@/components/ui/search-input";
+import { PROJECT_STATUSES } from "@/lib/constants";
 import type { UserLite } from "@/lib/types";
 
 import { usePermissions } from "@/lib/permissions-context";
 import { useTheme } from "@/lib/theme-context";
 import { prefetchTab } from "@/lib/tab-cache";
 import { useLocalStorageRaw, writeLocalStorage } from "@/lib/client-store";
-import { boardHref } from "@/lib/board-link";
 import { SETTINGS_PERMISSION_KEYS } from "@/lib/permissions";
 
 type ProjectInfo = {
@@ -76,45 +72,15 @@ type ProjectInfo = {
   members: { id: string; role: string; user: UserLite & { team?: { name: string; color: string } | null } }[];
 };
 
-const PROJECT_GRADIENTS = [
-  "from-orange-500 to-amber-600",
-  "from-blue-600 to-indigo-600",
-  "from-emerald-500 to-teal-600",
-  "from-purple-600 to-pink-600",
-  "from-[#F05922] to-[#251C53]",
-  "from-cyan-500 to-blue-600",
-];
-
-// Khóa lưu mục đã ghim. Trang "Thống Kê Công Việc" không phụ thuộc dự án nên dùng khóa cố định,
-// để mục ghim không biến mất khi chuyển sang dự án khác.
-// Href ghim cũ của Board theo từng dự án (/projects/<id>/board) — nay Board là route cấp ngoài /board
-const LEGACY_BOARD_HREF = /^\/projects\/[^/]+\/board$/;
-
-// Nhóm "Hệ thống & Tích hợp" đã chuyển ra route cấp ngoài (/users, /settings...) — gộp khóa ghim cũ
-// ("project:users" hoặc /projects/<id>/users) về khóa mới để mục đã ghim không bị mất.
-const SYSTEM_PAGE_KEY = /^(?:project:|\/projects\/[^/]+\/)(all-projects|users|settings|notion)$/;
+// Khóa lưu mục đã ghim = path của trang (bỏ query). Gộp khóa ghim cũ ("project:dashboard",
+// "workspace:my-stats", /projects/<id>/board...) về path mới vì route /projects/[projectId]/... đã bỏ —
+// dự án giờ chỉ là tham số lọc ?projectId.
+const LEGACY_PIN_KEY = /^(?:project:|workspace:|\/projects\/[^/]+\/)([a-z0-9-]+)$/;
 
 function pinKeyOf(href: string) {
-  if (LEGACY_BOARD_HREF.test(href) || href.startsWith("/board")) return "/board";
-  const systemMatch = href.match(SYSTEM_PAGE_KEY);
-  if (systemMatch) return `/${systemMatch[1]}`;
-  if (href.startsWith("/my-work")) return "/my-work";
-  if (href.startsWith("/tickets")) return "/tickets";
-  if (href.endsWith("/my-stats")) return "workspace:my-stats";
-  const match = href.match(/^\/projects\/[^/]+\/([a-z0-9-]+)$/);
-  if (match) {
-    return `project:${match[1]}`;
-  }
-  return href;
-}
-
-function getProjectGradient(key: string) {
-  let hash = 0;
-  for (let i = 0; i < key.length; i++) {
-    hash = key.charCodeAt(i) + ((hash << 5) - hash);
-  }
-  const index = Math.abs(hash) % PROJECT_GRADIENTS.length;
-  return PROJECT_GRADIENTS[index];
+  const path = href.split("?")[0];
+  const legacy = path.match(LEGACY_PIN_KEY);
+  return legacy ? `/${legacy[1]}` : path;
 }
 
 type TeamData = {
@@ -152,9 +118,6 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [projectMenuOpen, setProjectMenuOpen] = useState(false);
-  const [searchProject, setSearchProject] = useState("");
-  const dropdownRef = useRef<HTMLDivElement>(null);
 
   // Create Project Modal State
   const [createProjectOpen, setCreateProjectOpen] = useState(false);
@@ -190,56 +153,6 @@ export function AppShell({
   // Sidebar Splitter / Resizable Width (220px to 460px)
   const [sidebarWidth, setSidebarWidth] = useState<number>(260);
   const isResizingSidebarRef = useRef(false);
-
-  // Quick Project Status Picker State (Portal-rendered)
-  const [currentProjectStatus, setCurrentProjectStatus] = useState<string>(project.status || "PLANNING");
-  const [statusPickerOpen, setStatusPickerOpen] = useState(false);
-  const [statusPickerPos, setStatusPickerPos] = useState<{ top: number; left: number; width: number } | null>(null);
-  const statusTriggerElRef = useRef<HTMLElement | null>(null);
-  const [updatingStatus, setUpdatingStatus] = useState(false);
-  const statusPickerRef = useRef<HTMLDivElement>(null);
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- đồng bộ state từ props/localStorage sau mount
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- đồng bộ state từ props/localStorage sau mount
-    setCurrentProjectStatus(project.status || "PLANNING");
-    if (project?.id && typeof document !== "undefined") {
-      document.cookie = `flowboard_active_project=${project.id}; path=/; max-age=2592000; SameSite=Lax`;
-    }
-  }, [project.status, project?.id]);
-
-  // Recalculate status picker position on open, scroll, or resize
-  useLayoutEffect(() => {
-    if (!statusPickerOpen) return;
-    function updatePosition() {
-      const el = statusTriggerElRef.current;
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      setStatusPickerPos({
-        top: rect.bottom + 6,
-        left: rect.left,
-        width: Math.max(rect.width, 240),
-      });
-    }
-    updatePosition();
-    window.addEventListener("resize", updatePosition);
-    window.addEventListener("scroll", updatePosition, true);
-    return () => {
-      window.removeEventListener("resize", updatePosition);
-      window.removeEventListener("scroll", updatePosition, true);
-    };
-  }, [statusPickerOpen]);
-
-  // Collapsible Project Switcher Groups State
-  const [collapsedProjectGroups, setCollapsedProjectGroups] = useState<Record<string, boolean>>({});
-  const toggleProjectGroup = (groupKey: string) => {
-    setCollapsedProjectGroups((prev) => ({ ...prev, [groupKey]: !prev[groupKey] }));
-  };
 
   // Collapsible Sidebar Sections State
   const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>(() => {
@@ -326,9 +239,9 @@ export function AppShell({
   const [pinnedOverride, setPinnedOverride] = useState<string[] | null>(null);
   const pinnedHrefs = [...new Set((pinnedOverride ?? persistedPinned).map(pinKeyOf))];
 
-  // Chuyển mục ghim Board cũ (/projects/<id>/board) sang /board và ghi lại localStorage một lần
+  // Chuyển khóa ghim cũ sang khóa mới và ghi lại localStorage một lần
   useEffect(() => {
-    if (!persistedPinned.some((h) => LEGACY_BOARD_HREF.test(h))) return;
+    if (persistedPinned.every((h) => pinKeyOf(h) === h)) return;
     writeLocalStorage(pinnedStorageKey, JSON.stringify([...new Set(persistedPinned.map(pinKeyOf))]));
   }, [persistedPinned, pinnedStorageKey]);
 
@@ -403,66 +316,19 @@ export function AppShell({
     window.history.replaceState({}, "", window.location.pathname);
   }, []);
 
-  // Close dropdowns on outside click or ESC
+  // Close user menu on outside click
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       const target = event.target as Node;
-      if (dropdownRef.current && !dropdownRef.current.contains(target)) {
-        setProjectMenuOpen(false);
-      }
-      if (
-        statusPickerRef.current &&
-        !statusPickerRef.current.contains(target) &&
-        statusTriggerElRef.current &&
-        !statusTriggerElRef.current.contains(target)
-      ) {
-        setStatusPickerOpen(false);
-      }
       if (userMenuRef.current && !userMenuRef.current.contains(target)) {
         setUserMenuOpen(false);
       }
     }
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setStatusPickerOpen(false);
-        setProjectMenuOpen(false);
-      }
-    }
     document.addEventListener("mousedown", handleClickOutside);
-    document.addEventListener("keydown", handleKeyDown);
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("keydown", handleKeyDown);
     };
   }, []);
-
-  const handleUpdateProjectStatus = async (newStatus: string) => {
-    if (newStatus === currentProjectStatus) {
-      setStatusPickerOpen(false);
-      return;
-    }
-    const prev = currentProjectStatus;
-    setCurrentProjectStatus(newStatus);
-    setStatusPickerOpen(false);
-    setUpdatingStatus(true);
-    try {
-      const res = await fetch(`/api/projects/${project.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: newStatus }),
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.error || "Không thể cập nhật trạng thái");
-      }
-      router.refresh();
-    } catch (err: any) {
-      setCurrentProjectStatus(prev);
-      alert(err.message || "Lỗi cập nhật trạng thái dự án");
-    } finally {
-      setUpdatingStatus(false);
-    }
-  };
 
   // Load teams and users when create modal is opened
   useEffect(() => {
@@ -486,16 +352,16 @@ export function AppShell({
   const { theme, toggleTheme } = useTheme();
 
   const mainNav = [
-    { href: `/projects/${project.id}/dashboard`, label: "Dashboard Dự Án", icon: LayoutDashboard },
-    { href: `/projects/${project.id}/sprints`, label: "Sprints & Kế Hoạch", icon: Rocket },
-    { href: `/projects/${project.id}/reports`, label: "Báo Cáo & KPI", icon: BarChart3 },
+    { href: "/dashboard", label: "Dashboard Dự Án", icon: LayoutDashboard },
+    { href: "/sprints", label: "Sprints & Kế Hoạch", icon: Rocket },
+    { href: "/reports", label: "Báo Cáo & KPI", icon: BarChart3 },
   ];
 
   // Mục không gắn với dự án đang chọn: Board xem 1 hoặc nhiều dự án (/board), Việc Của Tôi (/my-work) và số liệu tổng hợp
   const workspaceNav = [
-    { href: boardHref(project.id), label: "Board Công Việc", icon: KanbanSquare },
-    { href: `/my-work?projectId=${project.id}`, label: "Việc Của Tôi", icon: CheckSquare },
-    { href: `/projects/${project.id}/my-stats`, label: "Thống Kê Công Việc", icon: TrendingUp },
+    { href: "/board", label: "Board Công Việc", icon: KanbanSquare },
+    { href: "/my-work", label: "Việc Của Tôi", icon: CheckSquare },
+    { href: "/my-stats", label: "Thống Kê Công Việc", icon: TrendingUp },
   ];
 
   // Nhóm riêng "Hỗ trợ khách hàng": Ticket Khách Hàng (/tickets — module riêng, dự án chỉ là thuộc tính/bộ lọc)
@@ -621,10 +487,9 @@ export function AppShell({
       setSelectedTeamIds([]);
       setSelectedMemberIds([]);
       setNewProjectAttachments([]);
-      setProjectMenuOpen(false);
 
       // Redirect directly to the new project dashboard
-      router.push(`/projects/${data.project.id}/dashboard`);
+      router.push(`/dashboard?projectId=${data.project.id}`);
       router.refresh();
     } catch {
       setCreateProjectError("Lỗi kết nối máy chủ");
@@ -633,54 +498,9 @@ export function AppShell({
     }
   }
 
-  const filteredProjects = projects.filter(
-    (p) =>
-      p.name.toLowerCase().includes(searchProject.toLowerCase()) ||
-      p.key.toLowerCase().includes(searchProject.toLowerCase())
-  );
-
-  // Phân nhóm danh sách dự án trực quan (Grouping theo trạng thái)
-  const groupedProjects = useMemo(() => {
-    const active = filteredProjects.filter((p) => p.status === "IN_PROGRESS" || p.status === "ACTIVE");
-    const planning = filteredProjects.filter((p) => p.status === "PLANNING" || !p.status);
-    const completed = filteredProjects.filter((p) =>
-      ["COMPLETED", "ON_HOLD", "CANCELLED", "PAUSED", "ARCHIVED"].includes(p.status || "")
-    );
-
-    const groups: { key: string; label: string; color: string; items: typeof projects }[] = [];
-    if (active.length > 0) {
-      groups.push({ key: "ACTIVE", label: "Đang thực hiện", color: "#10b981", items: active });
-    }
-    if (planning.length > 0) {
-      groups.push({ key: "PLANNING", label: "Lên kế hoạch", color: "#3b82f6", items: planning });
-    }
-    if (completed.length > 0) {
-      groups.push({ key: "COMPLETED", label: "Tạm dừng & Hoàn thành", color: "#8b5cf6", items: completed });
-    }
-    if (groups.length === 0 && filteredProjects.length > 0) {
-      groups.push({ key: "ALL", label: "Tất cả dự án", color: "#64748b", items: filteredProjects });
-    }
-    return groups;
-  }, [filteredProjects]);
-
-  const activeProjectStatusMeta = projectStatusMeta(currentProjectStatus);
-  const canEditProject = isAdmin || isOwner || can("projects.edit");
-
   // Check if active page is inside each collapsible section
-  const hasActiveInWork = workspaceNav.some((item) => {
-    return item.href === "/my-work"
-      ? pathname.startsWith("/my-work")
-      : (item.href === "/board" || item.href.startsWith("/board"))
-      ? (pathname === "/board" || pathname.startsWith("/board"))
-      : pathname === item.href;
-  });
-  const hasActiveInProject = mainNav.some((item) => {
-    return (
-      pathname === item.href ||
-      (item.href.endsWith("/dashboard") &&
-        (pathname === `/projects/${project.id}` || pathname === `/projects/${project.id}/dashboard`))
-    );
-  });
+  const hasActiveInWork = workspaceNav.some((item) => pathname.startsWith(item.href));
+  const hasActiveInProject = mainNav.some((item) => pathname === item.href);
   const hasActiveInSupport = supportNav.length > 0 && pathname.startsWith("/tickets");
   const hasActiveInSystem = systemNav.some((item) => item.visible && pathname === item.href);
 
@@ -688,15 +508,15 @@ export function AppShell({
   const currentPageLabel =
     pathname.startsWith("/my-work") ? "Việc Của Tôi" :
     (pathname === "/board" || pathname.startsWith("/board")) ? "Board Công Việc" :
-    pathname.endsWith("/sprints") ? "Sprints & Kế Hoạch" :
-    pathname.endsWith("/reports") ? "Báo Cáo & KPI" :
-    pathname.endsWith("/my-stats") ? "Thống Kê Công Việc" :
+    pathname === "/sprints" ? "Sprints & Kế Hoạch" :
+    pathname === "/reports" ? "Báo Cáo & KPI" :
+    pathname === "/my-stats" ? "Thống Kê Công Việc" :
     pathname.startsWith("/tickets") ? "Ticket Khách Hàng" :
     pathname.endsWith("/notion") ? "Tích Hợp Notion Hub" :
     pathname.endsWith("/users") ? "Người Dùng & Phân Quyền" :
     pathname.endsWith("/settings") ? "Cấu Hình Hệ Thống" :
     pathname.endsWith("/all-projects") ? "Tất Cả Dự Án" :
-    (pathname.endsWith("/dashboard") || pathname === `/projects/${project.id}`) ? "Tổng Quan" :
+    pathname === "/dashboard" ? "Dashboard Dự Án" :
     "";
 
   // Danh sách phẳng toàn bộ mục nav (đã lọc visible) — dùng để tra cứu icon/label cho mục đã ghim
@@ -706,7 +526,8 @@ export function AppShell({
   const isMyWorkPage = pathname === "/my-work" || pathname.startsWith("/my-work");
   // Trang thuộc nhóm "Công việc" / "Hỗ trợ khách hàng" -> breadcrumb không hiển thị như trang con của dự án
   const isTicketsPage = pathname === "/tickets" || pathname.startsWith("/tickets/");
-  const isWorkspacePage = isBoardPage || isMyWorkPage || isTicketsPage || pathname.endsWith("/my-stats");
+  const isWorkspacePage = isBoardPage || isMyWorkPage || isTicketsPage || pathname === "/my-stats";
+  const isProjectPage = mainNav.some((item) => pathname === item.href);
   const pinnedNavItems = pinnedHrefs
     .map((href) => allVisibleNavItems.find((item) => pinKeyOf(item.href) === href))
     .filter((item): item is (typeof allVisibleNavItems)[number] => Boolean(item));
@@ -719,7 +540,6 @@ export function AppShell({
   ) {
     const active =
       pathname === item.href ||
-      (item.href.endsWith("/dashboard") && pathname === `/projects/${project.id}`) ||
       (pathname.startsWith("/board") && item.href.startsWith("/board")) ||
       (pathname.startsWith("/my-work") && item.href.startsWith("/my-work"));
     const pinned = pinnedHrefs.includes(pinKeyOf(item.href));
@@ -828,277 +648,6 @@ export function AppShell({
         )}
       </div>
 
-      {/* ========================================================================= */}
-      {/* PROJECT SWITCHER WIDGET WITH STATUS BADGE                                */}
-      {/* ========================================================================= */}
-      <div
-        className={cn(
-          "relative p-3 border-b border-line/70 bg-surface/50 shrink-0 transition-all",
-          projectMenuOpen || statusPickerOpen ? "z-50" : "z-10"
-        )}
-        ref={isMobile ? undefined : dropdownRef}
-      >
-        <div className="text-[10px] font-bold uppercase tracking-wider text-muted/80 mb-1.5 px-1 flex items-center justify-between">
-          <span>Dự án hiện tại</span>
-          <span className="text-[9px] font-mono text-accent font-semibold">{project.key}</span>
-        </div>
-
-        {/* Project Card Trigger with Quick Status Switcher */}
-        <div
-          data-project-card
-          className={cn("relative", projectMenuOpen ? "z-50" : "z-10")}
-        >
-          <button
-            onClick={() => {
-              setStatusPickerOpen(false);
-              setProjectMenuOpen((v) => !v);
-            }}
-            className={cn(
-              "flex w-full items-center justify-between rounded-xl border p-2.5 text-left transition-all cursor-pointer shadow-sm group",
-              projectMenuOpen
-                ? "bg-surface-3 border-accent ring-2 ring-accent/30 shadow-md"
-                : "bg-surface-2/80 border-line hover:border-line-strong hover:bg-surface-3"
-            )}
-          >
-            <div className="flex items-center gap-2.5 min-w-0 flex-1">
-              {/* Vibrant Project Key Avatar */}
-              <div
-                className={cn(
-                  "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg font-mono font-bold text-xs text-white shadow-md bg-gradient-to-br",
-                  getProjectGradient(project.key)
-                )}
-              >
-                {project.key.slice(0, 3)}
-              </div>
-
-              {/* Project Title, Key & Quick Status Badge */}
-              <div className="min-w-0 flex-1">
-                <div className="text-xs font-bold text-foreground group-hover:text-accent transition-colors leading-snug line-clamp-2" title={project.name}>
-                  {project.name}
-                </div>
-                <div className="flex items-center gap-1.5 mt-0.5">
-                  <span
-                    onClick={(e) => {
-                      if (canEditProject) {
-                        e.stopPropagation();
-                        setProjectMenuOpen(false);
-                        const cardEl = (e.currentTarget.closest("[data-project-card]") as HTMLElement) || e.currentTarget;
-                        statusTriggerElRef.current = cardEl;
-                        const rect = cardEl.getBoundingClientRect();
-                        setStatusPickerPos({
-                          top: rect.bottom + 6,
-                          left: rect.left,
-                          width: Math.max(rect.width, 240),
-                        });
-                        setStatusPickerOpen((v) => !v);
-                      }
-                    }}
-                    className={cn(
-                      "inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold transition-all select-none shadow-2xs",
-                      canEditProject
-                        ? "cursor-pointer hover:brightness-110 hover:ring-1 hover:ring-accent/50"
-                        : ""
-                    )}
-                    style={{
-                      backgroundColor: activeProjectStatusMeta.bg,
-                      color: activeProjectStatusMeta.color,
-                      border: `1px solid ${activeProjectStatusMeta.border}`,
-                    }}
-                    title={canEditProject ? "Bấm để đổi nhanh trạng thái dự án" : undefined}
-                  >
-                    <span>{activeProjectStatusMeta.label}</span>
-                    {canEditProject && <ChevronDown className="h-2.5 w-2.5 opacity-75" />}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="h-6 w-6 rounded-lg bg-surface flex items-center justify-center border border-line/60 group-hover:border-line-strong transition-colors shrink-0 ml-1.5">
-              <ChevronsUpDown
-                className={cn(
-                  "h-3.5 w-3.5 text-muted transition-colors group-hover:text-foreground",
-                  projectMenuOpen && "text-accent"
-                )}
-              />
-            </div>
-          </button>
-        </div>
-
-        {/* Flyout Workspace Menu Dropdown */}
-        {projectMenuOpen && (
-          <div className="absolute left-2 right-2 sm:left-2 sm:right-auto sm:w-[460px] top-[calc(100%+6px)] z-50 rounded-2xl border border-line bg-surface p-2.5 shadow-2xl backdrop-blur-2xl animate-fade-in-up ring-1 ring-line/50">
-            {/* Header */}
-            <div className="px-2 py-1.5 text-[10px] font-bold uppercase tracking-wider text-muted flex items-center justify-between border-b border-line/50 pb-2">
-              <span>{isAdmin ? `Toàn bộ dự án (${projects.length})` : `Dự án của bạn (${projects.length})`}</span>
-              <span className="rounded bg-surface-2 px-1.5 py-0.2 text-[9px] font-mono text-muted-light">
-                ESC
-              </span>
-            </div>
-
-            {/* Search Box with Reusable SearchInput Component */}
-            {projects.length > 2 && (
-              <div className="my-2.5 px-0.5">
-                <SearchInput
-                  value={searchProject}
-                  onChange={setSearchProject}
-                  placeholder="Tìm tên hoặc mã dự án..."
-                  size="md"
-                  autoFocus
-                />
-              </div>
-            )}
-
-            {/* Projects List with Groups & Ultra-Compact Single-Line Layout */}
-            <div className="space-y-1.5 max-h-[380px] overflow-y-auto py-1 pr-0.5">
-              {groupedProjects.map((group) => {
-                const isCollapsed = collapsedProjectGroups[group.key] ?? false;
-                return (
-                  <div key={group.key} className="space-y-0.5">
-                    <button
-                      type="button"
-                      onClick={() => toggleProjectGroup(group.key)}
-                      className="flex w-full items-center justify-between px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-muted hover:text-foreground transition-colors cursor-pointer rounded-lg hover:bg-surface-2/60"
-                      title={isCollapsed ? `Mở rộng ${group.label}` : `Thu gọn ${group.label}`}
-                    >
-                      <div className="flex items-center gap-1.5">
-                        <ChevronDown className={cn("h-3 w-3 text-muted/80 transition-transform duration-200", isCollapsed && "-rotate-90")} />
-                        <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: group.color }} />
-                        <span>{group.label}</span>
-                      </div>
-                      <span className="text-[9px] font-mono font-medium text-muted/70 bg-surface-2 px-1.5 py-0.2 rounded border border-line">
-                        {group.items.length}
-                      </span>
-                    </button>
-
-                    {!isCollapsed && (
-                      <div className="space-y-0.5 pl-0.5">
-                        {group.items.map((p) => {
-                          const isActive = p.id === project.id;
-                          return (
-                            <Link
-                              key={p.id}
-                              href={`/projects/${p.id}/dashboard`}
-                              onClick={() => {
-                                setProjectMenuOpen(false);
-                                if (isMobile) setMobileDrawerOpen(false);
-                                if (typeof document !== "undefined") {
-                                  document.cookie = `flowboard_active_project=${p.id}; path=/; max-age=2592000; SameSite=Lax`;
-                                }
-                              }}
-                              className={cn(
-                                "flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 transition-all group/item text-xs",
-                                isActive
-                                  ? "bg-accent/15 border border-accent/40 shadow-2xs font-semibold text-accent border-l-[3px] border-l-accent pl-1.5"
-                                  : "hover:bg-surface-2/90 border border-transparent text-foreground"
-                              )}
-                              title={`${p.name} (${p.key})`}
-                            >
-                              {/* Cột 1: Mini Avatar + Tên dự án (không cắt cụt chữ, cho phép hiển thị trọn vẹn) */}
-                              <div className="flex items-start gap-2 min-w-0 flex-1 pr-1">
-                                <div
-                                  className={cn(
-                                    "flex h-5 w-5 shrink-0 items-center justify-center rounded font-mono font-bold text-[9px] text-white shadow-2xs bg-gradient-to-br mt-0.5",
-                                    getProjectGradient(p.key)
-                                  )}
-                                >
-                                  {p.key.slice(0, 2)}
-                                </div>
-
-                                <span
-                                  className={cn(
-                                    "text-xs transition-colors leading-snug line-clamp-2",
-                                    isActive
-                                      ? "font-bold text-accent"
-                                      : "text-foreground group-hover/item:text-accent"
-                                  )}
-                                  title={p.name}
-                                >
-                                  {p.name}
-                                </span>
-                              </div>
-
-                              {/* Cột 2 (Cột ngoài cùng thẳng hàng tuyệt đối): Mã dự án + Slot icon check */}
-                              <div className="flex items-center gap-2 shrink-0">
-                                <span
-                                  className={cn(
-                                    "font-mono text-[10.5px] font-medium transition-colors text-right",
-                                    isActive
-                                      ? "text-accent font-bold"
-                                      : "text-muted/80 group-hover/item:text-foreground"
-                                  )}
-                                >
-                                  {p.key}
-                                </span>
-
-                                <div className="w-4 h-4 shrink-0 flex items-center justify-center">
-                                  {isActive && (
-                                    <div
-                                      className="flex items-center justify-center h-4 w-4 rounded-full bg-accent text-white shadow-2xs"
-                                      title="Dự án đang chọn"
-                                    >
-                                      <Check className="h-2.5 w-2.5 stroke-[3]" />
-                                    </div>
-                                  )}
-                                </div>
-                              </div>
-                            </Link>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-
-              {filteredProjects.length === 0 && (
-                <div className="p-3 text-center text-xs text-muted">
-                  Không tìm thấy dự án phù hợp
-                </div>
-              )}
-            </div>
-
-            {/* Quick Actions: All Projects & Create New Project */}
-            <div className="border-t border-line/60 pt-1.5 mt-1 space-y-1">
-              {(isAdmin || can("projects.view_all")) && (
-                <Link
-                  href="/all-projects"
-                  onClick={() => {
-                    setProjectMenuOpen(false);
-                    if (isMobile) setMobileDrawerOpen(false);
-                  }}
-                  className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-xs font-bold text-foreground hover:bg-surface-2 hover:text-accent transition-all cursor-pointer border border-line/60 bg-surface/50"
-                >
-                  <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-accent/15 text-accent">
-                    <FolderKanban className="h-3.5 w-3.5" />
-                  </div>
-                  <span>Quản lý tất cả dự án</span>
-                  <span className="ml-auto text-[9px] font-bold text-accent bg-accent/15 px-1.5 py-0.2 rounded">
-                    ADMIN
-                  </span>
-                </Link>
-              )}
-
-              {canCreateProject && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setProjectMenuOpen(false);
-                    if (isMobile) setMobileDrawerOpen(false);
-                    setCreateProjectOpen(true);
-                  }}
-                  className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-xs font-bold text-accent hover:bg-accent/15 hover:text-accent-hover transition-all cursor-pointer"
-                >
-                  <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-accent/20 text-accent">
-                    <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
-                  </div>
-                  <span>Tạo dự án mới</span>
-                </button>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
-
       {/* Navigation Sections */}
       <div className="flex-1 overflow-y-auto p-3 space-y-4 relative z-0">
         {/* Pinned Section — các mục đã được ghim, luôn nổi lên đầu sidebar */}
@@ -1191,6 +740,19 @@ export function AppShell({
           {!collapsedSections["project"] && (
             <div className="space-y-0.5 animate-in fade-in-50 duration-150">
               {mainNav.map((item) => renderNavItem(item, isMobile))}
+              {canCreateProject && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (isMobile) setMobileDrawerOpen(false);
+                    setCreateProjectOpen(true);
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-accent hover:bg-accent/10 transition-all cursor-pointer"
+                >
+                  <Plus className="h-4 w-4 shrink-0 stroke-[2.5]" />
+                  <span className="truncate">Tạo dự án mới</span>
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -1223,60 +785,6 @@ export function AppShell({
             )}
           </div>
         )}
-
-        {/* Project Members List */}
-        <div className="pt-2 border-t border-line/60">
-          <button
-            type="button"
-            onClick={() => toggleSection("members")}
-            className="w-full flex items-center justify-between px-2.5 mb-2 text-[10px] font-bold uppercase tracking-wider text-muted hover:text-foreground transition-colors group cursor-pointer select-none rounded-md hover:bg-surface-2/40"
-          >
-            <span>Thành viên ({project.members.length})</span>
-            <div className="flex items-center gap-1.5">
-              <span className="text-[10px] text-accent font-mono font-bold">{project.key}</span>
-              <ChevronDown
-                className={cn(
-                  "h-3.5 w-3.5 text-muted transition-transform duration-200 group-hover:text-foreground",
-                  collapsedSections["members"] && "-rotate-90 text-muted/60"
-                )}
-              />
-            </div>
-          </button>
-          {!collapsedSections["members"] && (
-            <div className="space-y-1 animate-in fade-in-50 duration-150">
-            {project.members.slice(0, 5).map((m) => (
-              <div
-                key={m.id}
-                className="flex items-center justify-between rounded-lg px-2.5 py-1.5 hover:bg-surface-2/60 transition-colors"
-              >
-                <div className="flex items-center gap-2 min-w-0">
-                  <Avatar className="h-6 w-6 shrink-0 border border-white/10">
-                    <AvatarFallback color={m.user.avatarColor} className="text-[9px] font-bold">
-                      {initials(m.user.name)}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="min-w-0">
-                    <div className="truncate text-xs font-medium text-foreground">{m.user.name}</div>
-                    <div className="truncate text-[9px] text-muted">
-                      {m.user.team ? m.user.team.name : (m.user.title || m.role)}
-                    </div>
-                  </div>
-                </div>
-                <span
-                  className={cn(
-                    "text-[9px] font-mono font-bold px-1.5 py-0.2 rounded border",
-                    m.role === "OWNER"
-                      ? "bg-accent/15 border-accent/30 text-accent"
-                      : "bg-surface-3 border-line-strong text-foreground"
-                  )}
-                >
-                  {m.role}
-                </span>
-              </div>
-            ))}
-            </div>
-          )}
-        </div>
       </div>
 
       {/* Sidebar Status Footer */}
@@ -1369,16 +877,16 @@ export function AppShell({
                 <TrendingUp className="h-3.5 w-3.5 text-accent" />
                 Công việc
               </span>
-            ) : (
-              <Link
-                href={`/projects/${project.id}/dashboard`}
-                className="text-muted hover:text-foreground flex items-center gap-1.5 transition-colors shrink-0"
-                suppressHydrationWarning
-              >
+            ) : isProjectPage ? (
+              <span className="text-muted flex items-center gap-1.5 shrink-0 font-bold" suppressHydrationWarning>
                 <FolderKanban className="h-3.5 w-3.5 text-accent" />
-                <span className="hidden sm:inline font-bold" suppressHydrationWarning>{project.name}</span>
-                <span className="sm:hidden font-mono font-bold text-accent" suppressHydrationWarning>{project.key}</span>
-              </Link>
+                Quản lý dự án
+              </span>
+            ) : (
+              <span className="text-muted flex items-center gap-1.5 shrink-0 font-bold" suppressHydrationWarning>
+                <Settings className="h-3.5 w-3.5 text-accent" />
+                Hệ thống
+              </span>
             )}
             <span className="text-muted/40">/</span>
             <span
@@ -1576,20 +1084,18 @@ export function AppShell({
       {/* Mobile Thumb-Zone Bottom Navigation Bar (< lg) */}
       <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 h-16 border-t border-line bg-surface/95 backdrop-blur-xl px-2 flex items-center justify-around shadow-2xl safe-bottom">
         <Link
-          href={`/projects/${project.id}/dashboard`}
+          href="/dashboard"
           className={cn(
             "flex flex-col items-center justify-center flex-1 h-full py-1 text-[10px] font-semibold transition-all duration-150 active:scale-90 cursor-pointer",
-            pathname === `/projects/${project.id}/dashboard` || pathname === `/projects/${project.id}`
-              ? "text-accent font-bold"
-              : "text-muted hover:text-foreground"
+            pathname === "/dashboard" ? "text-accent font-bold" : "text-muted hover:text-foreground"
           )}
         >
-          <LayoutDashboard className={cn("h-5 w-5 mb-0.5", (pathname === `/projects/${project.id}/dashboard` || pathname === `/projects/${project.id}`) && "text-accent")} />
+          <LayoutDashboard className={cn("h-5 w-5 mb-0.5", pathname === "/dashboard" && "text-accent")} />
           <span>Tổng quan</span>
         </Link>
 
         <Link
-          href={boardHref(project.id)}
+          href="/board"
           className={cn(
             "flex flex-col items-center justify-center flex-1 h-full py-1 text-[10px] font-semibold transition-all duration-150 active:scale-90 cursor-pointer",
             isBoardPage ? "text-accent font-bold" : "text-muted hover:text-foreground"
@@ -1600,13 +1106,13 @@ export function AppShell({
         </Link>
 
         <Link
-          href={`/projects/${project.id}/sprints`}
+          href="/sprints"
           className={cn(
             "flex flex-col items-center justify-center flex-1 h-full py-1 text-[10px] font-semibold transition-all duration-150 active:scale-90 cursor-pointer",
-            pathname.endsWith("/sprints") ? "text-accent font-bold" : "text-muted hover:text-foreground"
+            pathname === "/sprints" ? "text-accent font-bold" : "text-muted hover:text-foreground"
           )}
         >
-          <Rocket className={cn("h-5 w-5 mb-0.5", pathname.endsWith("/sprints") && "text-accent")} />
+          <Rocket className={cn("h-5 w-5 mb-0.5", pathname === "/sprints" && "text-accent")} />
           <span>Sprints</span>
         </Link>
 
@@ -1622,58 +1128,6 @@ export function AppShell({
           <span>Menu</span>
         </button>
       </nav>
-
-      {/* ========================================================================= */}
-      {/* QUICK PROJECT STATUS PICKER PORTAL (Fixed z-[99999] on document.body)    */}
-      {/* ========================================================================= */}
-      {mounted && statusPickerOpen && statusPickerPos && typeof document !== "undefined" && createPortal(
-        <div
-          ref={statusPickerRef}
-          style={{
-            position: "fixed",
-            top: `${statusPickerPos.top}px`,
-            left: `${statusPickerPos.left}px`,
-            width: `${statusPickerPos.width}px`,
-            zIndex: 99999,
-          }}
-          className="rounded-2xl border border-line bg-surface p-2 shadow-2xl ring-1 ring-line animate-fade-in-up"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-muted border-b border-line/50 pb-1.5 mb-1 flex items-center justify-between">
-            <span>Đổi trạng thái dự án</span>
-            <span className="text-[9px] font-mono text-muted/70">{project.key}</span>
-          </div>
-          <div className="space-y-0.5">
-            {PROJECT_STATUSES.map((st) => {
-              const isCurrent = st.id === currentProjectStatus;
-              return (
-                <button
-                  key={st.id}
-                  type="button"
-                  disabled={updatingStatus}
-                  onClick={() => handleUpdateProjectStatus(st.id)}
-                  className={cn(
-                    "w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-semibold transition-all text-left cursor-pointer",
-                    isCurrent
-                      ? "bg-accent/15 text-accent font-bold"
-                      : "text-foreground hover:bg-surface-2"
-                  )}
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span
-                      className="w-2 h-2 rounded-full shrink-0"
-                      style={{ backgroundColor: st.color }}
-                    />
-                    <span className="truncate">{st.label}</span>
-                  </div>
-                  {isCurrent && <Check className="h-3.5 w-3.5 text-accent shrink-0 stroke-[3]" />}
-                </button>
-              );
-            })}
-          </div>
-        </div>,
-        document.body
-      )}
 
       {/* ========================================================================= */}
       {/* MODAL: TẠO DỰ ÁN MỚI — HỖ TRỢ CHỌN TEAM AUTO-SELECT THÀNH VIÊN VÀ STATUS */}

@@ -113,6 +113,8 @@ export function notifyTaskAssigned(params: {
   projectId: string;
 }): void {
   if (!params.assigneeId) return;
+  // Tự giao việc cho chính mình thì không cần thông báo
+  if (params.assigneeId === params.actorId) return;
 
   notificationQueue.enqueue({
     type: "TASK_ASSIGNED",

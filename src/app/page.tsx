@@ -9,18 +9,12 @@ export default async function Home() {
   if (!user) redirect("/login");
   if (user.mustChangePassword) redirect("/change-password");
 
-  // 1. Tìm project đầu tiên mà user có quyền truy cập
-  const targetProject = await prisma.project.findFirst({
+  // Chưa tham gia dự án nào -> /welcome; còn lại vào Dashboard (dự án lọc mặc định = dự án dùng gần nhất)
+  const hasProject = await prisma.project.findFirst({
     where: user.role === "ADMIN" ? {} : { members: { some: { userId: user.id } } },
-    orderBy: { createdAt: "asc" },
     select: { id: true },
   });
+  if (!hasProject) redirect("/welcome");
 
-  // 2. Nếu user chưa tham gia project nào, chuyển hướng về trang /welcome
-  if (!targetProject) {
-    redirect("/welcome");
-  }
-
-  // 3. Chuyển hướng về Dashboard của dự án
-  redirect(`/projects/${targetProject.id}/dashboard`);
+  redirect("/dashboard");
 }

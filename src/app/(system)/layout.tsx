@@ -11,9 +11,12 @@ import { ActiveProjectProvider } from "@/lib/active-project-context";
 export const dynamic = "force-dynamic";
 
 /**
- * Nhóm "Hệ thống & Tích hợp" (không gắn với 1 dự án): /all-projects, /users, /settings, /notion.
- * Sidebar vẫn cần 1 "dự án ngữ cảnh" — lấy theo cookie flowboard_active_project (dự án đang chọn
- * gần nhất), mặc định dự án đầu tiên user tham gia.
+ * Trang cấp ngoài (không có [projectId] trên URL):
+ * - Hệ thống & Tích hợp: /all-projects, /users, /settings, /notion
+ * - Quản lý dự án: /dashboard, /sprints, /reports (+ /my-stats) — dự án chỉ là tham số lọc ?projectId,
+ *   page tự bọc ProjectScope (quyền theo dự án đang lọc).
+ * Layout dùng 1 "dự án ngữ cảnh" cho quyền của sidebar — lấy theo cookie flowboard_active_project
+ * (dự án lọc gần nhất), mặc định dự án đầu tiên user tham gia.
  */
 export default async function SystemLayout({ children }: { children: React.ReactNode }) {
   const user = await getSessionUser();
