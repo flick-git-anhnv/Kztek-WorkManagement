@@ -15,6 +15,7 @@ import {
   ArrowRightLeft,
   Trash2,
   Filter,
+  FileSpreadsheet,
 } from "lucide-react";
 import { Avatar, AvatarFallback, initials } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -154,12 +155,25 @@ export function NotificationBell({
           icon: <ClipboardList className="h-3 w-3" />,
           color: "text-emerald-400 bg-emerald-500/15 border-emerald-500/30",
         };
+      case "TASK_ASSIGNED_BULK":
+        return {
+          label: "Giao nhiều việc",
+          icon: <ClipboardList className="h-3 w-3" />,
+          color: "text-emerald-400 bg-emerald-500/15 border-emerald-500/30",
+        };
+      case "IMPORT_RESULT":
+        return {
+          label: "Kết quả import",
+          icon: <FileSpreadsheet className="h-3 w-3" />,
+          color: "text-accent bg-accent-subtle border-kz-orange/30",
+        };
       case "COMMENTED":
         return {
           label: "Bình luận",
           icon: <MessageSquare className="h-3 w-3" />,
           color: "text-blue-400 bg-blue-500/15 border-blue-500/30",
         };
+      case "TASK_STATUS_BULK":
       case "STATUS_CHANGED":
         return {
           label: "Đổi trạng thái",
@@ -179,18 +193,18 @@ export function NotificationBell({
   const filteredNotifications = notifications.filter((n) => {
     if (onlyUnread && n.read) return false;
     if (activeTab === "ALL") return true;
-    if (activeTab === "ASSIGNED") return n.type === "ASSIGNED";
+    if (activeTab === "ASSIGNED") return n.type === "ASSIGNED" || n.type === "TASK_ASSIGNED_BULK";
     if (activeTab === "MENTIONED") return n.type === "MENTIONED";
     if (activeTab === "COMMENTED") return n.type === "COMMENTED";
-    if (activeTab === "STATUS_CHANGED") return n.type === "STATUS_CHANGED";
+    if (activeTab === "STATUS_CHANGED") return n.type === "STATUS_CHANGED" || n.type === "TASK_STATUS_BULK";
     return true;
   });
 
   // Calculate counts per tab
-  const assignedCount = notifications.filter((n) => n.type === "ASSIGNED" && !n.read).length;
+  const assignedCount = notifications.filter((n) => (n.type === "ASSIGNED" || n.type === "TASK_ASSIGNED_BULK") && !n.read).length;
   const mentionCount = notifications.filter((n) => n.type === "MENTIONED" && !n.read).length;
   const commentCount = notifications.filter((n) => n.type === "COMMENTED" && !n.read).length;
-  const statusCount = notifications.filter((n) => n.type === "STATUS_CHANGED" && !n.read).length;
+  const statusCount = notifications.filter((n) => (n.type === "STATUS_CHANGED" || n.type === "TASK_STATUS_BULK") && !n.read).length;
 
   return (
     <>
@@ -386,7 +400,11 @@ export function NotificationBell({
                           <span className="text-[10px] text-muted shrink-0">{formatTime(n.createdAt)}</span>
                         </div>
 
-                        <p className="text-[11px] text-muted leading-relaxed break-words line-clamp-2">
+                        <p
+                          className={`text-[11px] text-muted leading-relaxed break-words whitespace-pre-line ${
+                            n.type === "IMPORT_RESULT" ? "" : n.type === "TASK_ASSIGNED_BULK" || n.type === "TASK_STATUS_BULK" ? "line-clamp-6" : "line-clamp-2"
+                          }`}
+                        >
                           {n.message}
                         </p>
 

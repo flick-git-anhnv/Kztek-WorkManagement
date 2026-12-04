@@ -1,5 +1,15 @@
 export type BoardEvent = {
-  type: "TASK_CHANGED" | "TASK_CREATED" | "TASK_DELETED" | "SPRINT_CHANGED" | "MEMBER_CHANGED" | "TICKET_CREATED" | "TICKET_UPDATED";
+  type:
+    | "TASK_CHANGED"
+    | "TASK_CREATED"
+    | "TASK_DELETED"
+    | "TASKS_IMPORTED" // import hàng loạt từ Excel/CSV — Board tải lại 1 lần
+    | "TASKS_BULK_CHANGED" // sửa / xóa hàng loạt từ Danh sách — Board tải lại 1 lần
+    | "SPRINT_CHANGED"
+    | "MEMBER_CHANGED"
+    | "TICKET_CREATED"
+    | "TICKET_UPDATED";
+  count?: number; // số task của sự kiện hàng loạt
   taskId?: string;
   ticketId?: string;
   actorId?: string;

@@ -724,6 +724,142 @@ export async function sendTaskAssignedEmail(payload: TaskEmailPayload): Promise<
   });
 }
 
+export type TasksAssignedBulkEmailPayload = {
+  projectName: string;
+  projectKey: string;
+  assignorName: string;
+  assigneeName: string;
+  assigneeEmail: string;
+  isNew: boolean; // true: import (việc mới), false: sửa hàng loạt
+  tasks: { code: string; title: string; dueDate: string | null }[];
+  listUrl: string;
+};
+
+/** Bảng danh sách việc (tối đa 20 dòng) cho email gộp */
+function renderBulkTaskTable(tasks: TasksAssignedBulkEmailPayload["tasks"]): string {
+  const shown = tasks.slice(0, 20);
+  // Hạn chót lưu 00:00 UTC -> hiển thị theo ngày UTC
+  const fmtDue = (iso: string | null) => {
+    if (!iso) return "—";
+    const d = new Date(iso);
+    return `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${d.getUTCFullYear()}`;
+  };
+  const rows = shown
+    .map(
+      (t) => `
+        <tr>
+          <td style="padding: 8px 10px; border-bottom: 1px solid ${BRAND.border}; font-family: monospace; font-weight: 700; color: ${BRAND.accent}; white-space: nowrap;">${escapeHtml(t.code)}</td>
+          <td style="padding: 8px 10px; border-bottom: 1px solid ${BRAND.border}; color: ${BRAND.textMain};">${escapeHtml(t.title)}</td>
+          <td style="padding: 8px 10px; border-bottom: 1px solid ${BRAND.border}; color: ${BRAND.textMuted}; white-space: nowrap;">${fmtDue(t.dueDate)}</td>
+        </tr>`
+    )
+    .join("");
+  const more = tasks.length > shown.length ? `<div style="font-size: 12px; color: ${BRAND.textMuted}; margin-top: 8px;">… và ${tasks.length - shown.length} công việc khác</div>` : "";
+  return `
+    <div class="card" style="padding: 0; overflow: hidden;">
+      <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse; font-size: 13px;">
+        <tr style="background: ${BRAND.primary}; color: #ffffff;">
+          <th align="left" style="padding: 8px 10px;">Mã</th>
+          <th align="left" style="padding: 8px 10px;">Công việc</th>
+          <th align="left" style="padding: 8px 10px;">Hạn chót</th>
+        </tr>
+        ${rows}
+      </table>
+    </div>
+    ${more}`;
+}
+
+/**
+ * Tạo mẫu HTML Email Giao NHIỀU việc trong 1 thao tác (Import / Sửa hàng loạt) — 1 email / người
+ */
+export function generateTasksAssignedBulkEmailHtml(payload: TasksAssignedBulkEmailPayload): string {
+  const safeAssignor = escapeHtml(payload.assignorName);
+  const safeAssignee = escapeHtml(payload.assigneeName);
+  const safeProject = `${escapeHtml(payload.projectKey)} · ${escapeHtml(payload.projectName)}`;
+  const n = payload.tasks.length;
+  const content = `
+    <div style="font-size: 18px; font-weight: 700; color: ${BRAND.primary}; margin-bottom: 12px;">
+      Bạn được giao ${n} công việc${payload.isNew ? " mới" : ""}
+    </div>
+    <div style="font-size: 14px; line-height: 1.6; color: ${BRAND.textMain};">
+      Xin chào <strong>${safeAssignee}</strong>, <strong>${safeAssignor}</strong> vừa giao cho bạn ${n} công việc trong dự án <strong>${safeProject}</strong>.
+    </div>
+    ${renderBulkTaskTable(payload.tasks)}
+
+    <div style="text-align: center; margin: 24px 0;">
+      <a href="${payload.listUrl}" class="btn" target="_blank">Xem việc của tôi</a>
+    </div>
+  `;
+
+  return wrapBaseLayout(
+    `[KZTEK Work] ${payload.assignorName} đã giao cho bạn ${n} công việc`,
+    `${safeAssignor} đã giao cho bạn ${n} công việc trong ${safeProject}`,
+    content
+  );
+}
+
+/**
+ * Gửi email gộp khi được giao nhiều việc cùng lúc
+ */
+export async function sendTasksAssignedBulkEmail(payload: TasksAssignedBulkEmailPayload): Promise<EmailLogEntry> {
+  const n = payload.tasks.length;
+  const subject = `[KZTEK Work] ${payload.assignorName} đã giao cho bạn ${n} công việc${payload.isNew ? " mới" : ""} — ${payload.projectKey}`;
+  const lines = payload.tasks.slice(0, 5).map((t) => `${t.code} ${t.title}`);
+  if (n > 5) lines.push(`… và ${n - 5} công việc khác`);
+
+  return sendMail({
+    to: payload.assigneeEmail,
+    toName: payload.assigneeName,
+    subject,
+    html: generateTasksAssignedBulkEmailHtml(payload),
+    text: `${payload.assignorName} đã giao cho bạn ${n} công việc trong dự án ${payload.projectKey} · ${payload.projectName}:\n${lines.join("\n")}\nChi tiết: ${payload.listUrl}`,
+    type: "TASK_ASSIGNED",
+    metadata: {
+      projectKey: payload.projectKey,
+      assignor: payload.assignorName,
+      taskCount: n,
+    },
+  });
+}
+
+/**
+ * Gửi email gộp khi nhiều việc liên quan được đổi trạng thái cùng lúc
+ */
+export async function sendTasksStatusBulkEmail(payload: {
+  title: string;
+  projectKey: string;
+  recipientName: string;
+  recipientEmail: string;
+  tasks: TasksAssignedBulkEmailPayload["tasks"];
+  listUrl: string;
+}): Promise<EmailLogEntry> {
+  const content = `
+    <div style="font-size: 18px; font-weight: 700; color: ${BRAND.primary}; margin-bottom: 12px;">
+      ${escapeHtml(payload.title)}
+    </div>
+    <div style="font-size: 14px; line-height: 1.6; color: ${BRAND.textMain};">
+      Xin chào <strong>${escapeHtml(payload.recipientName)}</strong>, các công việc liên quan đến bạn vừa được cập nhật tiến độ.
+    </div>
+    ${renderBulkTaskTable(payload.tasks)}
+
+    <div style="text-align: center; margin: 24px 0;">
+      <a href="${payload.listUrl}" class="btn" target="_blank">Xem danh sách</a>
+    </div>
+  `;
+  const lines = payload.tasks.slice(0, 5).map((t) => `${t.code} ${t.title}`);
+  if (payload.tasks.length > 5) lines.push(`… và ${payload.tasks.length - 5} công việc khác`);
+
+  return sendMail({
+    to: payload.recipientEmail,
+    toName: payload.recipientName,
+    subject: `[KZTEK Work] ${payload.title} — ${payload.projectKey}`,
+    html: wrapBaseLayout(`[KZTEK Work] ${payload.title}`, escapeHtml(payload.title), content),
+    text: `${payload.title}:\n${lines.join("\n")}\nChi tiết: ${payload.listUrl}`,
+    type: "STATUS_CHANGED",
+    metadata: { projectKey: payload.projectKey, taskCount: payload.tasks.length },
+  });
+}
+
 /**
  * Gửi email khi thay đổi trạng thái
  */
