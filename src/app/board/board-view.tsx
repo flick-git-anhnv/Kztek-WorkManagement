@@ -22,29 +22,26 @@ import {
   type DropAnimation,
 } from "@dnd-kit/core";
 import { arrayMove } from "@dnd-kit/sortable";
-import {
-  Plus,
-  Search,
-  Wifi,
-  WifiOff,
-  Filter,
-  Users,
-  Shield,
-  Eye,
-  ArrowUpDown,
-  RotateCcw,
-  Sparkles,
-  X,
-  FolderKanban,
-} from "lucide-react";
-import { STATUSES, PRIORITIES, TASK_TYPES } from "@/lib/constants";
+import { Wifi, WifiOff, Users, Shield, Eye, Sparkles, X, FolderKanban, FileSpreadsheet, Info } from "lucide-react";
+import { STATUSES } from "@/lib/constants";
 import type { MemberDto, MultiBoardData, TaskDto, TaskProjectTag } from "@/lib/types";
+import { filterBoardTasks } from "@/lib/board-filter";
 import { canCreateTask, isViewer } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Dropdown } from "primereact/dropdown";
 import { BoardColumn } from "@/components/board/board-column";
+import {
+  BoardFilterBar,
+  BoardHeaderBar,
+  BoardMobileFilterSheet,
+  DEFAULT_BOARD_FILTERS,
+  type BoardFilters,
+  type BoardView as BoardViewMode,
+  type SortBy,
+  type SortOrder,
+} from "@/components/board/board-toolbar";
+import { ColumnSettings, GroupBySelect, useListSettings } from "@/components/board/list-view/list-controls";
+import { ProjectChooserDialog } from "@/components/board/project-chooser-dialog";
 import { TaskCard } from "@/components/board/task-card";
 import {
   BoardProjectPicker,
@@ -67,6 +64,24 @@ const NotionDialog = dynamic(() => import("@/components/notion/notion-dialog").t
 const MemberDialog = dynamic(() => import("@/components/project/member-dialog").then((m) => m.MemberDialog), {
   ssr: false,
 });
+const ImportDialog = dynamic(() => import("@/components/import/import-dialog").then((m) => m.ImportDialog), {
+  ssr: false,
+});
+
+const TaskListPanel = dynamic(
+  () => import("@/components/board/list-view/task-list-panel").then((m) => m.TaskListPanel),
+  { ssr: false, loading: () => <ListSkeleton /> }
+);
+
+function ListSkeleton() {
+  return (
+    <div className="flex-1 space-y-2 overflow-hidden p-3.5" aria-busy="true" aria-label="Đang tải danh sách">
+      {Array.from({ length: 8 }, (_, i) => (
+        <div key={i} className="h-28 md:h-10 rounded-xl md:rounded-lg border border-line bg-surface-2 animate-pulse" />
+      ))}
+    </div>
+  );
+}
 
 const PRIORITY_ORDER: Record<string, number> = {
   URGENT: 4,
@@ -74,6 +89,8 @@ const PRIORITY_ORDER: Record<string, number> = {
   MEDIUM: 2,
   LOW: 1,
 };
+
+const KANBAN_SORTS: SortBy[] = ["MANUAL", "PRIORITY", "DUE_DATE", "CREATED_AT", "STORY_POINTS", "TITLE"];
 
 const dropAnimationConfig: DropAnimation = {
   sideEffects: defaultDropAnimationSideEffects({
@@ -105,13 +122,23 @@ function selectionToParam(selection: BoardProjectSelection): string {
   return selection === "ALL" ? "all" : [...selection].sort().join(",");
 }
 
+/** Gỡ ?assignee= (link thông báo giao việc) khỏi URL */
+function dropAssigneeParam() {
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has("assignee")) return;
+  url.searchParams.delete("assignee");
+  window.history.replaceState(null, "", url.toString());
+}
+
 export function BoardView({
   userId,
+  userName,
   projects,
   memberProjectIds,
   defaultProjectId,
 }: {
   userId: string;
+  userName?: string;
   projects: BoardProjectOption[];
   memberProjectIds: string[];
   defaultProjectId: string;
@@ -123,6 +150,8 @@ export function BoardView({
   const urlTaskId = searchParams.get("taskId");
   const urlSprintId = searchParams.get("sprintId");
   const urlProjects = searchParams.get("projects");
+  // ?assignee=me (link thông báo giao việc gộp) -> lọc việc của tôi
+  const urlAssignee = searchParams.get("assignee");
 
   // Lựa chọn dự án: ưu tiên URL (chia sẻ / refresh) -> lựa chọn gần nhất (localStorage) -> dự án mặc định
   const selectionStorageKey = `kztek_board_projects_${userId}`;
@@ -136,6 +165,13 @@ export function BoardView({
   );
   const projectsParam = selectionToParam(selection);
 
+  // Chế độ xem: URL (?view=list) -> lựa chọn gần nhất của người dùng -> Kanban
+  const urlView = searchParams.get("view");
+  const viewStorageKey = `kz.board.view.${userId}`;
+  const storedView = useLocalStorageRaw(viewStorageKey);
+  const view: BoardViewMode = (urlView ?? storedView) === "list" ? "list" : "kanban";
+  const isList = view === "list";
+
   const [connected, setConnected] = useState(false);
 
   // Đổi lựa chọn dự án -> kết nối realtime cũ không còn đúng, reset trạng thái ngay trong render
@@ -145,26 +181,57 @@ export function BoardView({
     setConnected(false);
   }
 
-  // URL chưa có ?projects= (lựa chọn lấy từ localStorage / mặc định) -> ghi lên URL để chia sẻ / refresh giữ nguyên
+  // URL chưa có ?projects= / ?view= (lựa chọn lấy từ localStorage / mặc định) -> ghi lên URL để chia sẻ / refresh
+  // giữ nguyên, và để tab này không đổi theo khi tab khác chuyển chế độ xem
   useEffect(() => {
-    if (!isClient || urlProjects) return;
+    if (!isClient || (urlProjects && urlView)) return;
     const url = new URL(window.location.href);
-    url.searchParams.set("projects", projectsParam);
+    if (!urlProjects) url.searchParams.set("projects", projectsParam);
+    if (!urlView) url.searchParams.set("view", view);
     window.history.replaceState(null, "", url.toString());
-  }, [isClient, urlProjects, projectsParam]);
+  }, [isClient, urlProjects, projectsParam, urlView, view]);
 
-  // Filters State
-  const [search, setSearch] = useState("");
-  const [sprintFilter, setSprintFilter] = useState<string>(urlSprintId || "ALL");
-  const [assigneeFilter, setAssigneeFilter] = useState<string>("ALL");
-  const [statusFilter, setStatusFilter] = useState<string>("ALL");
-  const [priorityFilter, setPriorityFilter] = useState<string>("ALL");
-  const [timeFilter, setTimeFilter] = useState<string>("ALL");
-  const [typeFilter, setTypeFilter] = useState<string>("ALL");
+  // Filters State (1 object dùng chung toolbar desktop, bottom sheet mobile, Kanban và Danh sách)
+  const [filters, setFilters] = useState<BoardFilters>(() => ({
+    ...DEFAULT_BOARD_FILTERS,
+    sprint: urlSprintId || "ALL",
+    assignee: urlAssignee === "me" ? userId : "ALL",
+  }));
+  const patchFilters = useCallback((patch: Partial<BoardFilters>) => setFilters((f) => ({ ...f, ...patch })), []);
+  // Người dùng tự đổi bộ lọc bất kỳ: không còn đúng là "việc của tôi" theo URL -> gỡ ?assignee= (refresh không lọc lại,
+  // bấm lại cùng thông báo thì URL đổi và lọc lại từ đầu)
+  const changeFilters = useCallback(
+    (patch: Partial<BoardFilters>) => {
+      patchFilters(patch);
+      dropAssigneeParam();
+    },
+    [patchFilters]
+  );
+  const {
+    search,
+    sprint: sprintFilter,
+    assignee: assigneeFilter,
+    status: statusFilter,
+    priority: priorityFilter,
+    time: timeFilter,
+    type: typeFilter,
+  } = filters;
 
   // Sorting State
-  const [sortBy, setSortBy] = useState<string>("MANUAL");
-  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
+  const [sortBy, setSortBy] = useState<SortBy>("MANUAL");
+  const [sortOrder, setSortOrder] = useState<SortOrder>("desc");
+  // Sắp xếp bằng tiêu đề cột chỉ có tác dụng ở Danh sách: quay về Kanban thì trở lại "Kéo thả"
+  const [columnSort, setColumnSort] = useState(false);
+  const changeSort = useCallback((by: SortBy, order: SortOrder) => {
+    setSortBy(by);
+    setSortOrder(order);
+    setColumnSort(false);
+  }, []);
+  const changeColumnSort = useCallback((by: SortBy, order: SortOrder) => {
+    setSortBy(by);
+    setSortOrder(order);
+    setColumnSort(true);
+  }, []);
 
   // Dialogs State
   const [activeTask, setActiveTask] = useState<TaskDto | null>(null);
@@ -174,6 +241,12 @@ export function BoardView({
   const [newTaskProjectId, setNewTaskProjectId] = useState<string | null>(null);
   // Hộp chọn dự án đích khi tạo task trong chế độ xem nhiều dự án
   const [projectChooserOpen, setProjectChooserOpen] = useState(false);
+  // Import Sprint & Task: dự án đích + hộp chọn dự án khi xem nhiều dự án
+  const [importOpen, setImportOpen] = useState(false);
+  const [importProjectId, setImportProjectId] = useState<string | null>(null);
+  const [importChooserOpen, setImportChooserOpen] = useState(false);
+  // Task vừa import — để nhắc khi bộ lọc đang làm ẩn task mới
+  const [importedTaskIds, setImportedTaskIds] = useState<string[]>([]);
   const [notionOpen, setNotionOpen] = useState(false);
   const [memberOpen, setMemberOpen] = useState(false);
   const [activeMobileColumn, setActiveMobileColumn] = useState<string>("TODO");
@@ -189,11 +262,21 @@ export function BoardView({
     url.searchParams.set("projects", param);
     // Sprint thuộc về dự án cũ -> bỏ khỏi URL để không lọc sai
     url.searchParams.delete("sprintId");
+    url.searchParams.delete("assignee");
     window.history.replaceState(null, "", url.toString());
     writeLocalStorage(selectionStorageKey, param);
-    setSprintFilter("ALL");
-    setAssigneeFilter("ALL");
+    patchFilters({ sprint: "ALL", assignee: "ALL" });
   }
+
+  const changeView = useCallback(
+    (next: BoardViewMode) => {
+      const url = new URL(window.location.href);
+      url.searchParams.set("view", next);
+      window.history.replaceState(null, "", url.toString());
+      writeLocalStorage(viewStorageKey, next);
+    },
+    [viewStorageKey]
+  );
 
   // Helper sync tab active với vị trí cuộn thực tế của board
   function scrollToMobileColumn(statusId: string) {
@@ -227,9 +310,12 @@ export function BoardView({
   }
 
   // Horizontal wheel scroll handler for board
+  const wheelEnabledRef = useRef<boolean | null>(null);
   useEffect(() => {
     const el = boardContainerRef.current;
-    if (!el) return;
+    // Chuyển Danh sách -> Kanban dựng lại khung: gắn lại handler nếu ban đầu đã có (giữ nguyên cách cuộn của Kanban)
+    wheelEnabledRef.current ??= !!el;
+    if (!el || !wheelEnabledRef.current) return;
 
     const handleWheel = (e: WheelEvent) => {
       const target = e.target as HTMLElement;
@@ -255,7 +341,7 @@ export function BoardView({
 
     el.addEventListener("wheel", handleWheel, { passive: false });
     return () => el.removeEventListener("wheel", handleWheel);
-  }, []);
+  }, [isList]);
 
   // Đồng bộ state theo query param của URL. Điều chỉnh ngay trong lúc render
   // (thay vì useEffect) để dialog/filter đúng ngay từ lượt render đầu tiên sau
@@ -269,7 +355,22 @@ export function BoardView({
   const [prevUrlSprintId, setPrevUrlSprintId] = useState(urlSprintId);
   if (urlSprintId !== prevUrlSprintId) {
     setPrevUrlSprintId(urlSprintId);
-    if (urlSprintId) setSprintFilter(urlSprintId);
+    if (urlSprintId) patchFilters({ sprint: urlSprintId });
+  }
+
+  const [prevUrlAssignee, setPrevUrlAssignee] = useState(urlAssignee);
+  if (urlAssignee !== prevUrlAssignee) {
+    setPrevUrlAssignee(urlAssignee);
+    // Mở từ link thông báo: bỏ các bộ lọc khác để không làm ẩn mất việc vừa được giao
+    if (urlAssignee === "me") setFilters({ ...DEFAULT_BOARD_FILTERS, assignee: userId });
+  }
+
+  // Về Kanban (nút chuyển, nút Back hoặc link): bỏ cách sắp xếp chỉ có ở Danh sách
+  const listOnlySort = columnSort || !KANBAN_SORTS.includes(sortBy);
+  if (!isList && listOnlySort) {
+    setSortBy("MANUAL");
+    setSortOrder("desc");
+    setColumnSort(false);
   }
 
   const boardApiUrl = `/api/board?projects=${encodeURIComponent(projectsParam)}`;
@@ -327,6 +428,17 @@ export function BoardView({
 
   const creatableProjects = useMemo(
     () => (data?.projects ?? []).filter((p) => canCreateTask(p.currentRole)),
+    [data?.projects]
+  );
+
+  // Dự án được phép Import: tạo được task hoặc sprint (quyền server tính sẵn trong /api/board), không ở chế độ Viewer
+  const importableProjects = useMemo(
+    () =>
+      (data?.projects ?? []).filter(
+        (p) =>
+          !isViewer(p.currentRole) &&
+          (p.permissions ?? []).some((key) => key === "tasks.create" || key === "sprints.create")
+      ),
     [data?.projects]
   );
 
@@ -393,16 +505,39 @@ export function BoardView({
     [creatableProjects]
   );
 
+  // Mở Import: 1 dự án hợp lệ -> mở thẳng; nhiều dự án -> chọn dự án đích trước
+  const openImport = useCallback(() => {
+    if (importableProjects.length === 0) return;
+    setImportedTaskIds([]);
+    if (importableProjects.length === 1) {
+      setImportProjectId(importableProjects[0].id);
+      setImportOpen(true);
+    } else {
+      setImportChooserOpen(true);
+    }
+  }, [importableProjects]);
+
   // Keyboard shortcuts
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
       const target = e.target as HTMLElement;
-      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) {
+      const isTextInput = target.tagName === "INPUT" && (target as HTMLInputElement).type !== "checkbox";
+      if (target && (isTextInput || target.tagName === "TEXTAREA" || target.isContentEditable)) {
         return;
       }
+      // Phím chữ cái: không chiếm tổ hợp của trình duyệt (Ctrl+C…) và không chạy phía sau dialog đang mở
+      const isLetter = /^[a-z]$/i.test(e.key);
+      if (isLetter && (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('[role="dialog"]'))) return;
+
       if (e.key === "c" || e.key === "C") {
         e.preventDefault();
         openNewTask("TODO");
+      } else if (e.key === "i" || e.key === "I") {
+        e.preventDefault();
+        openImport();
+      } else if (e.key === "v" || e.key === "V") {
+        e.preventDefault();
+        changeView(isList ? "kanban" : "list");
       } else if (e.key === "/") {
         e.preventDefault();
         searchInputRef.current?.focus();
@@ -414,7 +549,7 @@ export function BoardView({
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [openNewTask, singleProject]);
+  }, [openNewTask, openImport, singleProject, changeView, isList]);
 
   // Realtime SSE — 1 kết nối cho toàn bộ dự án đang chọn
   useEffect(() => {
@@ -478,66 +613,32 @@ export function BoardView({
   }, []);
 
   const deferredSearch = useDeferredValue(search);
+  const listSettings = useListSettings(userId, isMulti);
 
-  // Filter & Sort Calculation
+  // Kết quả lọc dùng chung cho Kanban và Danh sách
+  const filteredTasks = useMemo(
+    () =>
+      filterBoardTasks(
+        data?.tasks ?? [],
+        {
+          search: deferredSearch,
+          sprint: sprintFilter,
+          status: statusFilter,
+          assignee: assigneeFilter,
+          priority: priorityFilter,
+          time: timeFilter,
+          type: typeFilter,
+        },
+        (projectId) => projectById.get(projectId)?.key ?? ""
+      ),
+    [data?.tasks, projectById, deferredSearch, sprintFilter, statusFilter, assigneeFilter, priorityFilter, timeFilter, typeFilter]
+  );
+
+  // Kanban: chia cột & sắp xếp
   const tasksByStatus = useMemo(() => {
     const map: Record<string, TaskDto[]> = {};
     for (const s of STATUSES) map[s.id] = [];
-    if (!data) return map;
-
-    const q = deferredSearch.trim().toLowerCase();
-    const now = new Date();
-    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const endOfToday = new Date(startOfToday.getTime() + 86400000 - 1);
-    const endOfWeek = new Date(startOfToday.getTime() + 7 * 86400000);
-
-    const filtered = data.tasks.filter((t) => {
-      if (q) {
-        const projectKey = projectById.get(t.projectId)?.key ?? "";
-        const matchKey = `${projectKey}-${t.number}`.toLowerCase().includes(q);
-        const matchTitle = t.title.toLowerCase().includes(q);
-        const matchDesc = t.description?.toLowerCase().includes(q);
-        if (!matchKey && !matchTitle && !matchDesc) return false;
-      }
-
-      if (sprintFilter !== "ALL") {
-        if (sprintFilter === "NONE" && t.sprintId) return false;
-        if (sprintFilter !== "NONE" && t.sprintId !== sprintFilter) return false;
-      }
-
-      if (statusFilter !== "ALL" && t.status !== statusFilter) return false;
-
-      if (assigneeFilter !== "ALL") {
-        if (assigneeFilter === "UNASSIGNED" && t.assigneeId) return false;
-        if (assigneeFilter !== "UNASSIGNED" && t.assigneeId !== assigneeFilter) return false;
-      }
-
-      if (priorityFilter !== "ALL" && t.priority !== priorityFilter) return false;
-      if (typeFilter !== "ALL" && t.type !== typeFilter) return false;
-
-      if (timeFilter !== "ALL") {
-        if (timeFilter === "NO_DUE_DATE" && t.dueDate) return false;
-        if (timeFilter === "TODAY") {
-          if (!t.dueDate) return false;
-          const d = new Date(t.dueDate);
-          if (d < startOfToday || d > endOfToday) return false;
-        }
-        if (timeFilter === "THIS_WEEK") {
-          if (!t.dueDate) return false;
-          const d = new Date(t.dueDate);
-          if (d < startOfToday || d > endOfWeek) return false;
-        }
-        if (timeFilter === "OVERDUE") {
-          if (!t.dueDate || t.status === "DONE") return false;
-          const d = new Date(t.dueDate);
-          if (d >= startOfToday) return false;
-        }
-      }
-
-      return true;
-    });
-
-    for (const t of filtered) {
+    for (const t of filteredTasks) {
       (map[t.status] ??= []).push(t);
     }
 
@@ -564,7 +665,14 @@ export function BoardView({
     }
 
     return map;
-  }, [data, projectById, deferredSearch, sprintFilter, statusFilter, assigneeFilter, priorityFilter, timeFilter, typeFilter, sortBy, sortOrder]);
+  }, [filteredTasks, sortBy, sortOrder]);
+
+  const hasHiddenImported = useMemo(() => {
+    if (importedTaskIds.length === 0 || !data) return false;
+    const visible = new Set(filteredTasks.map((t) => t.id));
+    const imported = new Set(importedTaskIds);
+    return data.tasks.some((t) => imported.has(t.id) && !visible.has(t.id));
+  }, [importedTaskIds, data, filteredTasks]);
 
   const activeFilterCount = useMemo(() => {
     let count = 0;
@@ -580,15 +688,11 @@ export function BoardView({
   }, [search, sprintFilter, statusFilter, assigneeFilter, priorityFilter, timeFilter, typeFilter, sortBy]);
 
   function resetFilters() {
-    setSearch("");
-    setSprintFilter("ALL");
-    setStatusFilter("ALL");
-    setAssigneeFilter("ALL");
-    setPriorityFilter("ALL");
-    setTimeFilter("ALL");
-    setTypeFilter("ALL");
+    setFilters(DEFAULT_BOARD_FILTERS);
+    dropAssigneeParam();
     setSortBy("MANUAL");
     setSortOrder("desc");
+    setColumnSort(false);
   }
 
   // Options bộ lọc dùng chung cho toolbar desktop & bottom sheet mobile
@@ -769,32 +873,36 @@ export function BoardView({
         </div>
 
         {/* Skeleton Columns */}
-        <div className="flex flex-1 gap-4 p-4 overflow-hidden">
-          {[1, 2, 3, 4].map((col) => (
-            <div key={col} className="w-80 shrink-0 rounded-2xl border border-line bg-surface/40 p-2.5 space-y-3">
-              <div className="flex items-center justify-between px-2 py-1">
-                <div className="h-4 w-24 rounded bg-surface-2 animate-pulse" />
-                <div className="h-4 w-6 rounded-full bg-surface-2 animate-pulse" />
-              </div>
-              <div className="space-y-2.5">
-                {[1, 2, 3].map((card) => (
-                  <div key={card} className="rounded-xl border border-line bg-surface/80 p-3.5 space-y-2.5">
-                    <div className="flex justify-between">
-                      <div className="h-3 w-16 rounded bg-surface-2 animate-pulse" />
-                      <div className="h-3 w-8 rounded bg-surface-2 animate-pulse" />
+        {isClient && isList ? (
+          <ListSkeleton />
+        ) : (
+          <div className="flex flex-1 gap-4 p-4 overflow-hidden">
+            {[1, 2, 3, 4].map((col) => (
+              <div key={col} className="w-80 shrink-0 rounded-2xl border border-line bg-surface/40 p-2.5 space-y-3">
+                <div className="flex items-center justify-between px-2 py-1">
+                  <div className="h-4 w-24 rounded bg-surface-2 animate-pulse" />
+                  <div className="h-4 w-6 rounded-full bg-surface-2 animate-pulse" />
+                </div>
+                <div className="space-y-2.5">
+                  {[1, 2, 3].map((card) => (
+                    <div key={card} className="rounded-xl border border-line bg-surface/80 p-3.5 space-y-2.5">
+                      <div className="flex justify-between">
+                        <div className="h-3 w-16 rounded bg-surface-2 animate-pulse" />
+                        <div className="h-3 w-8 rounded bg-surface-2 animate-pulse" />
+                      </div>
+                      <div className="h-4 w-full rounded bg-surface-2 animate-pulse" />
+                      <div className="h-3 w-3/4 rounded bg-surface-2 animate-pulse" />
+                      <div className="flex justify-between pt-2 border-t border-line/40">
+                        <div className="h-3 w-12 rounded bg-surface-2 animate-pulse" />
+                        <div className="h-5 w-5 rounded-full bg-surface-2 animate-pulse" />
+                      </div>
                     </div>
-                    <div className="h-4 w-full rounded bg-surface-2 animate-pulse" />
-                    <div className="h-3 w-3/4 rounded bg-surface-2 animate-pulse" />
-                    <div className="flex justify-between pt-2 border-t border-line/40">
-                      <div className="h-3 w-12 rounded bg-surface-2 animate-pulse" />
-                      <div className="h-5 w-5 rounded-full bg-surface-2 animate-pulse" />
-                    </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
     );
   }
@@ -816,6 +924,7 @@ export function BoardView({
 
   const readOnlyProjects = data.projects.filter((p) => readOnlyProjectIds.has(p.id));
   const newTaskProject = newTaskProjectId ? projectById.get(newTaskProjectId) ?? null : null;
+  const importProject = importProjectId ? projectById.get(importProjectId) ?? null : null;
   const openTask = openTaskId ? data.tasks.find((t) => t.id === openTaskId) ?? null : null;
   const openTaskProject = openTask ? projectById.get(openTask.projectId) ?? null : null;
 
@@ -837,44 +946,42 @@ export function BoardView({
       )}
 
       {/* Top Header Bar */}
-      <div className="flex h-10 sm:h-12 shrink-0 items-center justify-between border-b border-line px-2.5 sm:px-4 gap-2 sm:gap-2.5 bg-surface/40 backdrop-blur-md">
-        {/* Project Picker & Live Status */}
-        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-          {projectPicker}
+      <BoardHeaderBar
+        projectPicker={projectPicker}
+        statusBadges={
+          <>
+            {activeSprint && (
+              <span
+                className="hidden sm:flex rounded-full bg-accent/15 border border-accent/30 px-2.5 py-0.5 text-[10px] sm:text-[11px] font-bold text-accent items-center gap-1.5 shrink-0 max-w-[200px] md:max-w-[320px] lg:max-w-[420px]"
+                title={`Sprint đang chạy: ${activeSprint.name}`}
+              >
+                <Sparkles className="h-3 w-3 shrink-0 text-accent" />
+                <span className="truncate">{activeSprint.name}</span>
+              </span>
+            )}
 
-          {activeSprint && (
-            <span
-              className="hidden sm:flex rounded-full bg-accent/15 border border-accent/30 px-2.5 py-0.5 text-[10px] sm:text-[11px] font-bold text-accent items-center gap-1.5 shrink-0 max-w-[200px] md:max-w-[320px] lg:max-w-[420px]"
-              title={`Sprint đang chạy: ${activeSprint.name}`}
+            {singleProject?.currentRole && (
+              <span className="hidden md:flex rounded-md bg-surface-2 border border-line px-2 py-0.5 text-[10px] font-bold text-muted font-mono items-center gap-1 shrink-0">
+                <Shield className="h-3 w-3 text-accent" />
+                {singleProject.currentRole}
+              </span>
+            )}
+
+            <div
+              className={`hidden sm:flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full shrink-0 ${
+                connected
+                  ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
+                  : "bg-neutral-800 text-muted"
+              }`}
             >
-              <Sparkles className="h-3 w-3 shrink-0 text-accent" />
-              <span className="truncate">{activeSprint.name}</span>
-            </span>
-          )}
-
-          {singleProject?.currentRole && (
-            <span className="hidden md:flex rounded-md bg-surface-2 border border-line px-2 py-0.5 text-[10px] font-bold text-muted font-mono items-center gap-1 shrink-0">
-              <Shield className="h-3 w-3 text-accent" />
-              {singleProject.currentRole}
-            </span>
-          )}
-
-          <div
-            className={`hidden sm:flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full shrink-0 ${
-              connected
-                ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
-                : "bg-neutral-800 text-muted"
-            }`}
-          >
-            {connected ? <Wifi className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />}
-            <span>{connected ? "Realtime Live" : "Mất kết nối"}</span>
-          </div>
-        </div>
-
-        {/* Primary Action Buttons */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          {/* Thành viên & Notion Hub gắn với 1 dự án -> chỉ hiện khi đang xem đúng 1 dự án */}
-          {singleProject && (
+              {connected ? <Wifi className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />}
+              <span>{connected ? "Realtime Live" : "Mất kết nối"}</span>
+            </div>
+          </>
+        }
+        projectActions={
+          // Thành viên & Notion Hub gắn với 1 dự án -> chỉ hiện khi đang xem đúng 1 dự án
+          singleProject ? (
             <>
               {/* Members Button */}
               <Button
@@ -903,417 +1010,235 @@ export function BoardView({
                 <span className="hidden sm:inline">Notion Hub</span>
               </Button>
             </>
-          )}
+          ) : null
+        }
+        canImport={importableProjects.length > 0}
+        onImport={openImport}
+        canCreate={creatableProjects.length > 0}
+        onNewTask={() => openNewTask("TODO")}
+      />
 
-          {/* New Task Button */}
-          {creatableProjects.length > 0 ? (
-            <Button
-              size="sm"
-              onClick={() => openNewTask("TODO")}
-              className="h-8.5 sm:h-9 px-3 sm:px-3.5 text-xs font-bold bg-accent hover:bg-accent/90 text-white shadow-md shadow-accent/25 rounded-xl"
-            >
-              <Plus className="h-3.5 w-3.5 sm:mr-1" />
-              <span className="hidden sm:inline">Task mới</span>
-              <span className="sm:hidden">Tạo</span>
-            </Button>
-          ) : (
-            <span className="rounded-lg bg-surface-2 px-2 py-1 text-xs text-muted font-medium flex items-center gap-1 border border-line">
-              <Eye className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Chỉ xem</span>
-            </span>
-          )}
-        </div>
-      </div>
-
-      {/* Filter & Sorting Control Toolbar — Desktop (>= sm) */}
-      <div className="hidden sm:flex items-center justify-between border-b border-line bg-surface/50 px-3.5 sm:px-4 py-1.5 text-xs gap-2.5 overflow-x-auto no-scrollbar shrink-0">
-        <div className="flex items-center gap-2 flex-nowrap shrink-0">
-          {/* Search Box */}
-          <div className="relative">
-            <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted pointer-events-none z-10" />
-            <Input
-              ref={searchInputRef}
-              placeholder="Tìm task... (bấm /)"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="h-8.5 sm:h-9 w-36 sm:w-56 pl-8 text-xs bg-surface border-line focus:border-accent rounded-xl"
-            />
-          </div>
-
-          {/* Sprint Filter */}
-          <Dropdown
-            value={sprintFilter}
-            options={sprintOptions}
-            onChange={(e) => setSprintFilter(e.value)}
-            filter={isMulti}
-            className="p-inputtext-sm h-8.5 sm:h-9 text-xs bg-surface border border-line rounded-xl"
-          />
-
-          {/* Assignee Filter */}
-          <Dropdown
-            value={assigneeFilter}
-            options={assigneeOptions}
-            onChange={(e) => setAssigneeFilter(e.value)}
-            filter={isMulti}
-            className="p-inputtext-sm h-8.5 sm:h-9 text-xs bg-surface border border-line rounded-xl"
-          />
-
-          {/* Status Filter */}
-          <Dropdown
-            value={statusFilter}
-            options={[
-              { label: "Trạng thái", value: "ALL" },
-              ...STATUSES.map((s) => ({ label: s.label, value: s.id })),
-            ]}
-            onChange={(e) => setStatusFilter(e.value)}
-            className="p-inputtext-sm h-8.5 sm:h-9 text-xs bg-surface border border-line rounded-xl"
-          />
-
-          {/* Priority Filter */}
-          <Dropdown
-            value={priorityFilter}
-            options={[
-              { label: "Ưu tiên", value: "ALL" },
-              ...PRIORITIES.map((p) => ({ label: p.label, value: p.id })),
-            ]}
-            onChange={(e) => setPriorityFilter(e.value)}
-            className="p-inputtext-sm h-8.5 sm:h-9 text-xs bg-surface border border-line rounded-xl"
-          />
-
-          {/* Time Filter */}
-          <Dropdown
-            value={timeFilter}
-            options={[
-              { label: "Thời hạn", value: "ALL" },
-              { label: "Hôm nay", value: "TODAY" },
-              { label: "Tuần này", value: "THIS_WEEK" },
-              { label: "Quá hạn", value: "OVERDUE" },
-              { label: "Không hạn", value: "NO_DUE_DATE" },
-            ]}
-            onChange={(e) => setTimeFilter(e.value)}
-            className="p-inputtext-sm h-8.5 sm:h-9 text-xs bg-surface border border-line rounded-xl"
-          />
-
-          {/* Type Filter */}
-          <Dropdown
-            value={typeFilter}
-            options={[
-              { label: "Loại task", value: "ALL" },
-              ...TASK_TYPES.map((t) => ({ label: t.label, value: t.id })),
-            ]}
-            onChange={(e) => setTypeFilter(e.value)}
-            className="p-inputtext-sm h-8.5 sm:h-9 text-xs bg-surface border border-line rounded-xl"
-          />
-        </div>
-
-        {/* Sorting & Clear Controls */}
-        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-          <div className="flex items-center gap-1 rounded-lg border border-line bg-surface p-0.5">
-            <Dropdown
-              value={sortBy}
-              options={[
-                { label: "Kéo thả", value: "MANUAL" },
-                { label: "Ưu tiên", value: "PRIORITY" },
-                { label: "Hạn chót", value: "DUE_DATE" },
-                { label: "Mới nhất", value: "CREATED_AT" },
-                { label: "Points", value: "STORY_POINTS" },
-                { label: "Tên A-Z", value: "TITLE" },
-              ]}
-              onChange={(e) => setSortBy(e.value)}
-              className="p-inputtext-sm h-6 sm:h-6.5 text-[11px] sm:text-xs bg-surface border-none rounded"
-            />
-
-            {sortBy !== "MANUAL" && (
-              <button
-                onClick={() => setSortOrder((o) => (o === "asc" ? "desc" : "asc"))}
-                className="h-6 sm:h-6.5 px-1 sm:px-1.5 rounded hover:bg-surface-2 text-muted hover:text-foreground cursor-pointer flex items-center text-[11px]"
-                title={sortOrder === "asc" ? "Tăng dần" : "Giảm dần"}
-              >
-                <ArrowUpDown className="h-3 w-3" />
-              </button>
-            )}
-          </div>
-
-          {activeFilterCount > 0 && (
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={resetFilters}
-              className="h-8.5 sm:h-9 px-2 sm:px-2.5 text-xs text-amber-600 hover:text-amber-700 hover:bg-amber-500/15 flex items-center gap-1.5 font-semibold rounded-xl"
-            >
-              <RotateCcw className="h-3 w-3" />
-              <span className="hidden sm:inline">Xóa lọc ({activeFilterCount})</span>
-              <span className="sm:hidden">({activeFilterCount})</span>
-            </Button>
-          )}
-        </div>
-      </div>
-
-      {/* Filter & Sorting Control Toolbar — Mobile compact trigger (< sm) */}
-      <div className="flex sm:hidden items-center gap-2 border-b border-line bg-surface/50 px-2.5 py-1.5 shrink-0">
-        <div className="relative flex-1 min-w-0">
-          <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted pointer-events-none z-10" />
-          <Input
-            placeholder="Tìm task..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="h-8 w-full pl-8 text-[11px] bg-surface border-line focus:border-accent"
-          />
-        </div>
-        <button
-          type="button"
-          onClick={() => setMobileFilterOpen(true)}
-          className="relative h-8 w-8 shrink-0 flex items-center justify-center rounded-lg border border-line bg-surface hover:bg-surface-2 text-muted hover:text-foreground cursor-pointer transition-colors"
-          title="Bộ lọc & sắp xếp"
-        >
-          <Filter className="h-4 w-4" />
-          {activeFilterCount > 0 && (
-            <span className="absolute -top-1.5 -right-1.5 h-4 w-4 rounded-full bg-accent text-[9px] font-bold text-white flex items-center justify-center ring-2 ring-background">
-              {activeFilterCount}
-            </span>
-          )}
-        </button>
-      </div>
+      {/* Filter & Sorting Control Toolbar (desktop + hàng tìm kiếm mobile) */}
+      <BoardFilterBar
+        view={view}
+        onViewChange={changeView}
+        filters={filters}
+        onFiltersChange={changeFilters}
+        sprintOptions={sprintOptions}
+        assigneeOptions={assigneeOptions}
+        isMulti={isMulti}
+        sortBy={sortBy}
+        sortOrder={sortOrder}
+        onSortChange={changeSort}
+        activeFilterCount={activeFilterCount}
+        onResetFilters={resetFilters}
+        searchInputRef={searchInputRef}
+        listControls={
+          isList ? (
+            <>
+              <GroupBySelect
+                value={listSettings.groupBy}
+                onChange={listSettings.setGroupBy}
+                isMulti={isMulti}
+                className="p-inputtext-sm h-8.5 sm:h-9 text-xs bg-surface border border-line rounded-xl"
+              />
+              <ColumnSettings
+                hidden={listSettings.hiddenColumns}
+                onChange={listSettings.setHiddenColumns}
+                isMulti={isMulti}
+              />
+            </>
+          ) : undefined
+        }
+        onOpenMobileFilter={() => setMobileFilterOpen(true)}
+      />
 
       {/* Mobile Filter & Sort Bottom Sheet (< sm) */}
-      {mobileFilterOpen && (
-        <div className="sm:hidden fixed inset-0 z-50 flex flex-col justify-end">
-          <div
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-            onClick={() => setMobileFilterOpen(false)}
-          />
-          <div className="relative bg-surface border-t border-line rounded-t-2xl p-4 max-h-[85vh] overflow-y-auto space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">
-                <Filter className="h-4 w-4 text-accent" />
-                Bộ lọc &amp; Sắp xếp
-              </h3>
-              <button
-                onClick={() => setMobileFilterOpen(false)}
-                className="h-8 w-8 rounded-lg flex items-center justify-center text-muted hover:bg-surface-2 hover:text-foreground cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
+      <BoardMobileFilterSheet
+        view={view}
+        extra={
+          isList ? (
+            <GroupBySelect
+              value={listSettings.groupBy}
+              onChange={listSettings.setGroupBy}
+              isMulti={isMulti}
+              className="h-10 w-full text-xs bg-surface border border-line rounded-lg"
+            />
+          ) : undefined
+        }
+        open={mobileFilterOpen}
+        onClose={() => setMobileFilterOpen(false)}
+        filters={filters}
+        onFiltersChange={changeFilters}
+        sprintOptions={sprintOptions}
+        assigneeOptions={assigneeOptions}
+        sortBy={sortBy}
+        sortOrder={sortOrder}
+        onSortChange={changeSort}
+        activeFilterCount={activeFilterCount}
+        onResetFilters={resetFilters}
+      />
 
-            <div className="grid grid-cols-2 gap-2.5">
-              <Dropdown
-                value={sprintFilter}
-                options={sprintOptions}
-                onChange={(e) => setSprintFilter(e.value)}
-                className="col-span-2 h-10 text-xs bg-surface border border-line rounded-lg"
-              />
-
-              <Dropdown
-                value={assigneeFilter}
-                options={assigneeOptions}
-                onChange={(e) => setAssigneeFilter(e.value)}
-                className="h-10 text-xs bg-surface border border-line rounded-lg"
-              />
-
-              <Dropdown
-                value={statusFilter}
-                options={[
-                  { label: "Trạng thái", value: "ALL" },
-                  ...STATUSES.map((s) => ({ label: s.label, value: s.id })),
-                ]}
-                onChange={(e) => setStatusFilter(e.value)}
-                className="h-10 text-xs bg-surface border border-line rounded-lg"
-              />
-
-              <Dropdown
-                value={priorityFilter}
-                options={[
-                  { label: "Ưu tiên", value: "ALL" },
-                  ...PRIORITIES.map((p) => ({ label: p.label, value: p.id })),
-                ]}
-                onChange={(e) => setPriorityFilter(e.value)}
-                className="h-10 text-xs bg-surface border border-line rounded-lg"
-              />
-
-              <Dropdown
-                value={timeFilter}
-                options={[
-                  { label: "Thời hạn", value: "ALL" },
-                  { label: "Hôm nay", value: "TODAY" },
-                  { label: "Tuần này", value: "THIS_WEEK" },
-                  { label: "Quá hạn", value: "OVERDUE" },
-                  { label: "Không hạn", value: "NO_DUE_DATE" },
-                ]}
-                onChange={(e) => setTimeFilter(e.value)}
-                className="h-10 text-xs bg-surface border border-line rounded-lg"
-              />
-
-              <Dropdown
-                value={typeFilter}
-                options={[
-                  { label: "Loại task", value: "ALL" },
-                  ...TASK_TYPES.map((t) => ({ label: t.label, value: t.id })),
-                ]}
-                onChange={(e) => setTypeFilter(e.value)}
-                className="h-10 text-xs bg-surface border border-line rounded-lg"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <span className="text-[11px] font-semibold text-muted">Sắp xếp theo</span>
-              <div className="flex items-center gap-2">
-                <Dropdown
-                  value={sortBy}
-                  options={[
-                    { label: "Kéo thả", value: "MANUAL" },
-                    { label: "Ưu tiên", value: "PRIORITY" },
-                    { label: "Hạn chót", value: "DUE_DATE" },
-                    { label: "Mới nhất", value: "CREATED_AT" },
-                    { label: "Points", value: "STORY_POINTS" },
-                    { label: "Tên A-Z", value: "TITLE" },
-                  ]}
-                  onChange={(e) => setSortBy(e.value)}
-                  className="h-10 flex-1 text-xs bg-surface border border-line rounded-lg"
-                />
-
-                {sortBy !== "MANUAL" && (
-                  <button
-                    onClick={() => setSortOrder((o) => (o === "asc" ? "desc" : "asc"))}
-                    className="h-10 w-10 shrink-0 rounded-lg border border-line bg-surface hover:bg-surface-2 text-muted hover:text-foreground cursor-pointer flex items-center justify-center"
-                    title={sortOrder === "asc" ? "Tăng dần" : "Giảm dần"}
-                  >
-                    <ArrowUpDown className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 pt-1">
-              {activeFilterCount > 0 && (
-                <Button
-                  variant="outline"
-                  onClick={resetFilters}
-                  className="flex-1 h-10 text-xs font-semibold text-amber-600 border-amber-500/30 hover:bg-amber-500/15 flex items-center justify-center gap-1.5"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  Xóa lọc ({activeFilterCount})
-                </Button>
-              )}
-              <Button
-                onClick={() => setMobileFilterOpen(false)}
-                className="flex-1 h-10 text-xs font-bold bg-accent hover:bg-accent/90 text-white"
-              >
-                Áp dụng
-              </Button>
-            </div>
-          </div>
+      {/* Sau Import: task mới có thể đang bị ẩn bởi bộ lọc */}
+      {hasHiddenImported && (
+        <div
+          role="status"
+          className="flex items-center justify-center gap-2 border-b border-line bg-accent-subtle px-4 py-1.5 text-xs text-foreground shrink-0"
+        >
+          <Info className="h-3.5 w-3.5 text-accent shrink-0" />
+          <span>Một số task mới đang bị ẩn bởi bộ lọc</span>
+          <button type="button" onClick={resetFilters} className="font-bold text-accent hover:underline cursor-pointer">
+            Xóa lọc
+          </button>
+          <button
+            type="button"
+            onClick={() => setImportedTaskIds([])}
+            aria-label="Đóng"
+            className="h-6 w-6 rounded-md flex items-center justify-center text-muted hover:text-foreground hover:bg-surface-2 cursor-pointer"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
         </div>
       )}
 
+      {isList && (
+        <TaskListPanel
+          key={projectsParam} // đổi dự án -> bỏ chọn
+          data={data}
+          tasks={filteredTasks}
+          groupBy={listSettings.groupBy}
+          columns={listSettings.columns}
+          sortBy={sortBy}
+          sortOrder={sortOrder}
+          onSortChange={changeColumnSort}
+          onOpenTask={setOpenTaskId}
+          onResetFilters={resetFilters}
+          onNewTask={creatableProjects.length > 0 ? () => openNewTask("TODO") : undefined}
+          onImport={importableProjects.length > 0 ? openImport : undefined}
+          onChanged={loadBoard}
+        />
+      )}
+
       {/* Mobile Column Quick Switcher Tab Bar (< lg) */}
-      <div className="lg:hidden flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 border-b border-line bg-surface/70 backdrop-blur-md overflow-x-auto no-scrollbar shrink-0">
-        {STATUSES.map((status) => {
-          const count = (tasksByStatus[status.id] ?? []).length;
-          const isSelected = activeMobileColumn === status.id;
-          return (
-            <button
-              key={status.id}
-              type="button"
-              onClick={() => scrollToMobileColumn(status.id)}
-              className={cn(
-                "flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap transition-all border shrink-0 cursor-pointer",
-                isSelected
-                  ? "bg-surface-3 border-accent text-accent shadow-sm ring-1 ring-accent/40"
-                  : "bg-surface-2/60 border-line text-muted hover:text-foreground"
-              )}
-            >
-              <span className="h-2 w-2 rounded-full" style={{ backgroundColor: status.color }} />
-              <span>{status.label}</span>
-              <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-surface text-muted border border-line/60">
-                {count}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+      {!isList && (
+        <div className="lg:hidden flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 border-b border-line bg-surface/70 backdrop-blur-md overflow-x-auto no-scrollbar shrink-0">
+          {STATUSES.map((status) => {
+            const count = (tasksByStatus[status.id] ?? []).length;
+            const isSelected = activeMobileColumn === status.id;
+            return (
+              <button
+                key={status.id}
+                type="button"
+                onClick={() => scrollToMobileColumn(status.id)}
+                className={cn(
+                  "flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap transition-all border shrink-0 cursor-pointer",
+                  isSelected
+                    ? "bg-surface-3 border-accent text-accent shadow-sm ring-1 ring-accent/40"
+                    : "bg-surface-2/60 border-line text-muted hover:text-foreground"
+                )}
+              >
+                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: status.color }} />
+                <span>{status.label}</span>
+                <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-surface text-muted border border-line/60">
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Kanban Board Viewport — cột trạng thái dùng chung (STATUSES) cho mọi dự án */}
-      <DndContext
-        sensors={sensors}
-        collisionDetection={collisionDetectionStrategy}
-        onDragStart={handleDragStart}
-        onDragOver={handleDragOver}
-        onDragEnd={handleDragEnd}
-      >
-        <div
-          ref={boardContainerRef}
-          onScroll={handleBoardScroll}
-          className="flex flex-1 min-h-0 w-full gap-3 sm:gap-3.5 md:gap-4 overflow-x-auto p-2.5 sm:p-3 md:p-3.5 px-3 sm:px-4 snap-x snap-mandatory touch-pan-x no-scrollbar overflow-y-hidden select-none pb-3"
+      {!isList && (
+        <DndContext
+          sensors={sensors}
+          collisionDetection={collisionDetectionStrategy}
+          onDragStart={handleDragStart}
+          onDragOver={handleDragOver}
+          onDragEnd={handleDragEnd}
         >
-          {STATUSES.map((status) => (
-            <BoardColumn
-              key={status.id}
-              status={status}
-              tasks={tasksByStatus[status.id] ?? []}
-              onAddTask={() => openNewTask(status.id)}
-              onTaskClick={(id) => setOpenTaskId(id)}
-              membersByProject={membersByProject}
-              onAssign={quickAssign}
-              projectTags={projectTags}
-              readOnlyProjectIds={readOnlyProjectIds}
-            />
-          ))}
-        </div>
+          <div
+            ref={boardContainerRef}
+            onScroll={handleBoardScroll}
+            className="flex flex-1 min-h-0 w-full gap-3 sm:gap-3.5 md:gap-4 overflow-x-auto p-2.5 sm:p-3 md:p-3.5 px-3 sm:px-4 snap-x snap-mandatory touch-pan-x no-scrollbar overflow-y-hidden select-none pb-3"
+          >
+            {STATUSES.map((status) => (
+              <BoardColumn
+                key={status.id}
+                status={status}
+                tasks={tasksByStatus[status.id] ?? []}
+                onAddTask={() => openNewTask(status.id)}
+                onTaskClick={(id) => setOpenTaskId(id)}
+                membersByProject={membersByProject}
+                onAssign={quickAssign}
+                projectTags={projectTags}
+                readOnlyProjectIds={readOnlyProjectIds}
+              />
+            ))}
+          </div>
 
-        {/* Portal ra body: tổ tiên có transform/filter làm overlay (position fixed) lệch khỏi con trỏ */}
-        {isClient && createPortal(
-          <DragOverlay dropAnimation={dropAnimationConfig}>
-            {activeTask ? (
-              <TaskCard task={activeTask} overlay projectTag={projectTags?.[activeTask.projectId]} />
-            ) : null}
-          </DragOverlay>,
-          document.body,
-        )}
-      </DndContext>
+          {/* Portal ra body: tổ tiên có transform/filter làm overlay (position fixed) lệch khỏi con trỏ */}
+          {isClient && createPortal(
+            <DragOverlay dropAnimation={dropAnimationConfig}>
+              {activeTask ? (
+                <TaskCard task={activeTask} overlay projectTag={projectTags?.[activeTask.projectId]} />
+              ) : null}
+            </DragOverlay>,
+            document.body,
+          )}
+        </DndContext>
+      )}
 
       {/* Hộp chọn dự án đích khi tạo task (chế độ xem nhiều dự án) */}
-      {projectChooserOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-            onClick={() => setProjectChooserOpen(false)}
-          />
-          <div className="relative w-full max-w-sm rounded-2xl border border-line bg-surface p-3 shadow-2xl animate-fade-in-up space-y-2">
-            <div className="flex items-center justify-between px-1">
-              <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">
-                <FolderKanban className="h-4 w-4 text-accent" />
-                Tạo task trong dự án
-              </h3>
-              <button
-                onClick={() => setProjectChooserOpen(false)}
-                className="h-7 w-7 rounded-lg flex items-center justify-center text-muted hover:bg-surface-2 hover:text-foreground cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <div className="space-y-1 max-h-72 overflow-y-auto">
-              {creatableProjects.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => {
-                    setNewTaskProjectId(p.id);
-                    setProjectChooserOpen(false);
-                    setNewTaskOpen(true);
-                  }}
-                  className="flex w-full items-center gap-2.5 rounded-xl border border-transparent px-2.5 py-2 text-left hover:bg-surface-2 hover:border-line transition-colors cursor-pointer group"
-                >
-                  <span className="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-mono font-bold bg-surface-3 border border-line-strong text-muted-light">
-                    {p.key}
-                  </span>
-                  <span className="truncate text-xs font-semibold text-foreground group-hover:text-accent transition-colors">
-                    {p.name}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
+      <ProjectChooserDialog
+        open={projectChooserOpen}
+        title="Tạo task trong dự án"
+        icon={FolderKanban}
+        projects={creatableProjects}
+        onPick={(projectId) => {
+          setNewTaskProjectId(projectId);
+          setProjectChooserOpen(false);
+          setNewTaskOpen(true);
+        }}
+        onClose={() => setProjectChooserOpen(false)}
+      />
+
+      {/* Hộp chọn dự án đích khi Import (chỉ dự án được tạo task hoặc sprint) */}
+      <ProjectChooserDialog
+        open={importChooserOpen}
+        title="Import vào dự án"
+        icon={FileSpreadsheet}
+        projects={importableProjects}
+        onPick={(projectId) => {
+          setImportProjectId(projectId);
+          setImportChooserOpen(false);
+          setImportOpen(true);
+        }}
+        onClose={() => setImportChooserOpen(false)}
+      />
+
+      {/* Import Sprint & Task từ Excel/CSV */}
+      {importProject && (
+        <ImportDialog
+          key={importProject.id}
+          open={importOpen}
+          project={{ id: importProject.id, key: importProject.key, name: importProject.name }}
+          userName={userName}
+          canChangeProject={importableProjects.length > 1}
+          onChangeProject={() => {
+            setImportOpen(false);
+            setImportChooserOpen(true);
+          }}
+          onOpenChange={setImportOpen}
+          onImported={(result) => {
+            loadBoard();
+            setImportedTaskIds(result.tasks.flatMap((t) => (t.taskId ? [t.taskId] : [])));
+          }}
+          onOpenTask={(taskId) => {
+            setImportOpen(false);
+            setOpenTaskId(taskId);
+          }}
+        />
       )}
 
       {/* Task Detail Dialog — dùng dữ liệu của đúng dự án chứa task */}

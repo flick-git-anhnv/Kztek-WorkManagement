@@ -344,3 +344,38 @@ export async function getUserPermissionContext(
     permissions: combinedPerms,
   };
 }
+
+/**
+ * Tính quyền của 1 user trên NHIỀU dự án cùng lúc (Board đa dự án) — cùng quy tắc với checkUserPermission
+ * nhưng không query từng dự án: vai trò trong dự án đã có sẵn, quyền theo vai trò lấy từ cache.
+ * `keys` (tùy chọn): chỉ trả về các quyền cần cho UI để payload gọn.
+ */
+export async function getProjectPermissionsMap(
+  user: { id: string; role: string },
+  projects: { id: string; ownerId: string; role: string | null }[],
+  keys?: string[]
+): Promise<Map<string, string[]>> {
+  const pick = (perms: string[]) => (keys ? perms.filter((k) => keys.includes(k)) : perms);
+  const result = new Map<string, string[]>();
+
+  if ((user.role || "").toUpperCase() === "ADMIN") {
+    for (const p of projects) result.set(p.id, pick(ALL_PERMISSION_KEYS));
+    return result;
+  }
+
+  const ownerPerms = ALL_PERMISSION_KEYS.filter((k) => !isSystemLevelPermission(k));
+  const globalPerms = await getRolePermissions(user.role || "MEMBER");
+  const roleKeys = Array.from(new Set(projects.map((p) => p.role).filter((r): r is string => !!r)));
+  const permsByRole = new Map(await Promise.all(roleKeys.map(async (r) => [r, await getRolePermissions(r)] as const)));
+
+  for (const p of projects) {
+    const isOwner = p.ownerId === user.id || p.role?.toUpperCase() === "OWNER";
+    const projectPerms = p.role ? permsByRole.get(p.role) ?? [] : [];
+    let combined = Array.from(
+      new Set([...globalPerms, ...projectPerms.filter((k) => !GLOBAL_ROLE_ONLY_PERMISSIONS.includes(k))])
+    );
+    if (isOwner) combined = Array.from(new Set([...combined, ...ownerPerms]));
+    result.set(p.id, pick(combined));
+  }
+  return result;
+}

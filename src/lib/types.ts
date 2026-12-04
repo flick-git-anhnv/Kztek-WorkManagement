@@ -5,6 +5,7 @@ export type UserLite = {
   avatarColor: string;
   title?: string | null;
   role?: string;
+  isActive?: boolean;
   team?: { id: string; name: string; code?: string; color: string } | null;
 };
 
@@ -313,7 +314,8 @@ export type BoardData = {
 };
 
 // Board Công Việc đa dự án (GET /api/board): dữ liệu phẳng, mỗi bản ghi mang projectId
-export type BoardProjectDto = ProjectDto & { currentRole: string };
+// permissions: quyền của user hiện tại trong dự án (chỉ các key Board cần, xem /api/board)
+export type BoardProjectDto = ProjectDto & { currentRole: string; permissions?: string[] };
 
 export type MultiBoardData = {
   projects: BoardProjectDto[];
@@ -321,6 +323,8 @@ export type MultiBoardData = {
   sprints: (SprintDto & { projectId: string })[];
   labels: (LabelDto & { projectId: string })[];
   members: (MemberDto & { projectId: string })[];
+  // Task đang liên kết Ticket khách hàng — không xóa hàng loạt được
+  ticketTaskIds?: string[];
 };
 
 // Nhãn dự án hiển thị trên thẻ task khi Board xem nhiều dự án

@@ -46,9 +46,22 @@ export function ShortcutsModal({ isOpen, onClose }: ShortcutsModalProps) {
       ],
     },
     {
+      title: "Danh sách Công việc (Board)",
+      shortcuts: [
+        { keys: ["↑", "↓"], desc: "Di chuyển giữa các dòng" },
+        { keys: ["Enter"], desc: "Mở chi tiết công việc" },
+        { keys: ["Space"], desc: "Chọn / bỏ chọn công việc (hoặc phím X)" },
+        { keys: ["Shift", "Space"], desc: "Chọn cả đoạn từ công việc đã chọn trước đó" },
+        { keys: ["Ctrl", "A"], desc: "Chọn tất cả công việc đang hiển thị" },
+        { keys: ["Esc"], desc: "Bỏ chọn tất cả" },
+      ],
+    },
+    {
       title: "Thao tác Nhanh & Điều hướng Trang",
       shortcuts: [
         { keys: ["C"], desc: "Tạo công việc mới (khi không gõ văn bản)" },
+        { keys: ["I"], desc: "Import Sprint & Task từ Excel/CSV (trên Board công việc)" },
+        { keys: ["V"], desc: "Chuyển chế độ xem Bảng cột / Danh sách (trên Board công việc)" },
         { keys: ["Alt", "1"], desc: "Đi đến Bảng Kanban Dự án" },
         { keys: ["Alt", "2"], desc: "Đi đến Dashboard Thống kê KPI" },
         { keys: ["Alt", "3"], desc: "Đi đến Quản lý Sprints" },
