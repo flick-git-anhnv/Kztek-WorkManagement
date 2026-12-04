@@ -62,6 +62,7 @@ export function NewTaskDialog({
   const [status, setStatus] = useState(defaultStatus);
   const [priority, setPriority] = useState("MEDIUM");
   const [storyPoints, setStoryPoints] = useState("");
+  const [dueDate, setDueDate] = useState("");
   const [assigneeId, setAssigneeId] = useState("");
   const [sprintId, setSprintId] = useState(defaultSprintId || "");
   const [contactName, setContactName] = useState("");
@@ -90,6 +91,7 @@ export function NewTaskDialog({
     setType("TASK");
     setPriority("MEDIUM");
     setStoryPoints("");
+    setDueDate("");
     setAssigneeId("");
     setSprintId("");
     setContactName("");
@@ -158,6 +160,7 @@ export function NewTaskDialog({
           storyPoints: storyPoints ? Number(storyPoints) : undefined,
           assigneeId: assigneeId || undefined,
           sprintId: sprintId || undefined,
+          dueDate: dueDate || undefined,
           contactName: contactName.trim() || undefined,
           contactPhone: contactPhone.trim() || undefined,
           labelIds,
@@ -406,20 +409,7 @@ export function NewTaskDialog({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <div className="space-y-1">
-              <Label className="text-xs font-semibold text-muted">Điểm ước lượng (Story points)</Label>
-              <Input
-                type="number"
-                min={0}
-                max={100}
-                placeholder="VD: 5"
-                value={storyPoints}
-                onChange={(e) => setStoryPoints(e.target.value)}
-                className="text-xs h-8 bg-surface-2 font-mono"
-              />
-            </div>
-
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
             <div className="space-y-1">
               <Label className="text-xs font-semibold text-muted">Người phụ trách</Label>
               <AssigneeQuickSelect
@@ -427,6 +417,17 @@ export function NewTaskDialog({
                 currentAssigneeId={assigneeId || null}
                 members={members}
                 onAssign={(_, userId) => setAssigneeId(userId || "")}
+              />
+            </div>
+
+            <div className="space-y-1">
+              <Label htmlFor="new-task-due-date" className="text-xs font-semibold text-muted">Hạn chót hoàn thành</Label>
+              <Input
+                id="new-task-due-date"
+                type="date"
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+                className="text-xs h-8 bg-surface-2"
               />
             </div>
 
@@ -488,6 +489,19 @@ export function NewTaskDialog({
                     </div>
                   );
                 }}
+              />
+            </div>
+
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold text-muted">Điểm ước lượng (Story points)</Label>
+              <Input
+                type="number"
+                min={0}
+                max={100}
+                placeholder="VD: 5"
+                value={storyPoints}
+                onChange={(e) => setStoryPoints(e.target.value)}
+                className="text-xs h-8 bg-surface-2 font-mono"
               />
             </div>
           </div>

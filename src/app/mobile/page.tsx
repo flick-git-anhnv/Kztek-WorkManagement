@@ -22,6 +22,7 @@ import {
   Smartphone,
   Check,
 } from "lucide-react";
+import { descriptionToPlainText } from "@/lib/task-description";
 import { Dropdown } from "primereact/dropdown";
 import {
   TICKET_CANCEL_REASONS,
@@ -72,6 +73,7 @@ export default function MobileSimulatorPage() {
   const [newTaskTitle, setNewTaskTitle] = useState("");
   const [newTaskDesc, setNewTaskDesc] = useState("");
   const [newTaskPriority, setNewTaskPriority] = useState("MEDIUM");
+  const [newTaskDueDate, setNewTaskDueDate] = useState("");
 
   // Auto-login or initial check
   const handleLogin = async (e?: React.FormEvent) => {
@@ -206,6 +208,7 @@ export default function MobileSimulatorPage() {
           title: newTaskTitle.trim(),
           description: newTaskDesc.trim(),
           priority: newTaskPriority,
+          dueDate: newTaskDueDate || undefined,
           status: "TODO",
           type: "TASK",
         }),
@@ -213,6 +216,7 @@ export default function MobileSimulatorPage() {
 
       setNewTaskTitle("");
       setNewTaskDesc("");
+      setNewTaskDueDate("");
       setIsCreateTaskOpen(false);
       await refreshTasks();
       setActiveTab("BOARD");
@@ -979,7 +983,7 @@ export default function MobileSimulatorPage() {
 
               <div>
                 <h3 className="text-base font-black text-slate-900">{selectedTask.title}</h3>
-                <p className="text-xs text-slate-600 mt-1">{selectedTask.description || "Không có mô tả"}</p>
+                <p className="text-xs text-slate-600 mt-1">{descriptionToPlainText(selectedTask.description) || "Không có mô tả"}</p>
               </div>
 
               {/* Status Switcher */}
@@ -1075,6 +1079,19 @@ export default function MobileSimulatorPage() {
                   ]}
                   onChange={(e) => setNewTaskPriority(e.value)}
                   className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="mobile-new-task-due-date" className="block text-xs font-bold text-slate-700 mb-1">
+                  Hạn chót hoàn thành
+                </label>
+                <input
+                  id="mobile-new-task-due-date"
+                  type="date"
+                  value={newTaskDueDate}
+                  onChange={(e) => setNewTaskDueDate(e.target.value)}
+                  className="w-full px-3 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none"
                 />
               </div>
 
