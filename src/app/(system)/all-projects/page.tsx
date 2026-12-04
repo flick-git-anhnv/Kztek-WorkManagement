@@ -498,7 +498,7 @@ export default function AllProjectsManagementPage() {
             </p>
           </div>
           <div className="pt-2">
-            <Link href={`/projects/${currentProjectId}/dashboard`}>
+            <Link href={`/dashboard?projectId=${currentProjectId}`}>
               <Button className="font-bold bg-accent hover:bg-accent/90 text-white text-xs w-full">
                 <LayoutDashboard className="h-3.5 w-3.5 mr-1.5" /> Trở về Dashboard Dự Án Của Bạn
               </Button>
@@ -869,7 +869,7 @@ export default function AllProjectsManagementPage() {
                           {/* Dashboard Link */}
                           <Tooltip content="Mở Dashboard phân tích & chỉ số" side="top">
                             <Link
-                              href={`/projects/${p.id}/dashboard`}
+                              href={`/dashboard?projectId=${p.id}`}
                               className="flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:text-accent hover:bg-accent/10 transition-all cursor-pointer shrink-0"
                             >
                               <LayoutDashboard className="h-4 w-4" />

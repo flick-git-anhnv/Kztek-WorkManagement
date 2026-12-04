@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { useRouter, useParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import {
   Search,
   Plus,
@@ -23,7 +23,6 @@ import {
   TrendingUp,
   CheckSquare,
 } from "lucide-react";
-import { boardHref } from "@/lib/board-link";
 
 interface CommandPaletteProps {
   isOpen: boolean;
@@ -45,8 +44,6 @@ export function CommandPalette({
   projects = [],
 }: CommandPaletteProps) {
   const router = useRouter();
-  const params = useParams();
-  const projectId = (params?.projectId as string) || (projects.length > 0 ? projects[0].id : "");
 
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -127,7 +124,7 @@ export function CommandPalette({
       icon: KanbanSquare,
       action: () => {
         onClose();
-        router.push(projectId ? boardHref(projectId) : "/board");
+        router.push("/board");
       },
     },
     {
@@ -149,8 +146,7 @@ export function CommandPalette({
       icon: TrendingUp,
       action: () => {
         onClose();
-        if (projectId) router.push(`/projects/${projectId}/my-stats`);
-        else router.push("/");
+        router.push("/my-stats");
       },
     },
     {
@@ -161,8 +157,7 @@ export function CommandPalette({
       icon: LayoutDashboard,
       action: () => {
         onClose();
-        if (projectId) router.push(`/projects/${projectId}/dashboard`);
-        else router.push("/");
+        router.push("/dashboard");
       },
     },
     {
@@ -173,7 +168,7 @@ export function CommandPalette({
       icon: Ticket,
       action: () => {
         onClose();
-        router.push(projectId ? `/tickets?projectId=${projectId}` : "/tickets");
+        router.push("/tickets");
       },
     },
     {
@@ -214,7 +209,7 @@ export function CommandPalette({
         icon: Layers,
         action: () => {
           onClose();
-          router.push(`/projects/${p.id}/dashboard`);
+          router.push(`/dashboard?projectId=${p.id}`);
         },
       }));
 

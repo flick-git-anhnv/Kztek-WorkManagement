@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useParams } from "next/navigation";
+import { useProjectScope } from "@/components/project/project-scope";
 import { Toast } from "primereact/toast";
 import {
   ResponsiveContainer,
@@ -83,9 +83,8 @@ function useDebounced<T>(value: T, ms: number): T {
   return debounced;
 }
 
-export default function ReportsPage() {
-  const params = useParams<{ projectId: string }>();
-  const projectId = params.projectId;
+export function ReportsView() {
+  const { projectId } = useProjectScope();
   const toast = useRef<Toast>(null);
 
   const [activeTab, setActiveTab] = useState<"overview" | "accounts">("accounts");

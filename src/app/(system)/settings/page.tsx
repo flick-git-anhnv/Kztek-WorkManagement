@@ -961,7 +961,7 @@ export default function AdminSettingsPage() {
                     </span>
                   </div>
                   <div className="text-[10px] font-mono text-muted truncate border-t border-line/60 pt-1.5">
-                    🔗 URL thực tế: <span className="text-accent font-semibold">{config.branding.appUrl || "http://localhost:3000"}</span>/projects/{projectId}/board?taskId=...
+                    🔗 URL thực tế: <span className="text-accent font-semibold">{config.branding.appUrl || "http://localhost:3000"}</span>/board?projects={projectId}&taskId=...
                   </div>
                 </div>
               </div>

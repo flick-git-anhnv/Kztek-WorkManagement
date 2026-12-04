@@ -141,7 +141,7 @@ export function WelcomeView() {
         setError(data.error ?? "Không tạo được project");
         return;
       }
-      router.push(`/projects/${data.project.id}/dashboard`);
+      router.push(`/dashboard?projectId=${data.project.id}`);
       router.refresh();
     } catch {
       setError("Lỗi kết nối máy chủ");
@@ -185,7 +185,7 @@ export function WelcomeView() {
                     key={p.id}
                     size="sm"
                     variant="outline"
-                    onClick={() => router.push(`/projects/${p.id}/dashboard`)}
+                    onClick={() => router.push(`/dashboard?projectId=${p.id}`)}
                     className="h-8 text-xs font-semibold flex items-center gap-1.5 border-accent/40 text-accent hover:bg-accent/10 cursor-pointer"
                   >
                     <LayoutDashboard className="h-3.5 w-3.5" />
@@ -334,7 +334,7 @@ export function WelcomeView() {
                   type="button"
                   variant="ghost"
                   size="sm"
-                  onClick={() => router.push(`/projects/${existingProjects[0].id}/dashboard`)}
+                  onClick={() => router.push(`/dashboard?projectId=${existingProjects[0].id}`)}
                   className="text-xs text-muted hover:text-foreground cursor-pointer"
                 >
                   <ArrowLeft className="h-3.5 w-3.5 mr-1" /> Quay lại Dashboard
