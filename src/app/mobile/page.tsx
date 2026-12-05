@@ -43,8 +43,8 @@ export default function MobileSimulatorPage() {
   const [serverUrl, setServerUrl] = useState<string>("http://localhost:3000");
 
   // Login form state
-  const [email, setEmail] = useState("admin@kztek.net");
-  const [password, setPassword] = useState("Kztek@2026");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -445,10 +445,6 @@ export default function MobileSimulatorPage() {
                   {isLoading ? "Đang xác thực..." : "ĐĂNG NHẬP"}
                 </button>
               </form>
-            </div>
-
-            <div className="text-center text-[11px] text-slate-400 pb-4">
-              Demo: admin@kztek.net / Kztek@2026
             </div>
           </div>
         ) : (

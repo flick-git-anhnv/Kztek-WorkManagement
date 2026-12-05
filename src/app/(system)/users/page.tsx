@@ -213,6 +213,8 @@ export default function UsersManagementPage() {
   const [editName, setEditName] = useState("");
   const [editEmail, setEditEmail] = useState("");
   const [editPassword, setEditPassword] = useState("");
+  // Ô mật khẩu khi sửa chỉ hiện khi admin bấm "Đặt lại mật khẩu"
+  const [editResetPasswordOpen, setEditResetPasswordOpen] = useState(false);
   const [editTitle, setEditTitle] = useState("");
   const [editRole, setEditRole] = useState("MEMBER");
   const [editTeamId, setEditTeamId] = useState<string | null>(null);
@@ -500,6 +502,7 @@ export default function UsersManagementPage() {
     setEditName(u.name);
     setEditEmail(u.email);
     setEditPassword("");
+    setEditResetPasswordOpen(false);
     setEditTitle(u.title || "");
     setEditRole(u.role);
     setEditTeamId(u.teamId);
@@ -512,6 +515,20 @@ export default function UsersManagementPage() {
   async function handleUpdateUser(e: React.FormEvent) {
     e.preventDefault();
     if (!editingUser) return;
+
+    // Chỉ đặt lại mật khẩu khi admin chủ động mở ô "Đặt lại mật khẩu" và nhập giá trị
+    // (tránh trình duyệt tự điền mật khẩu đã lưu làm đổi mật khẩu ngoài ý muốn).
+    // Không trim mật khẩu (giữ nguyên ký tự admin nhập), nhưng chặn mật khẩu toàn khoảng trắng.
+    const newPassword = editResetPasswordOpen ? editPassword : "";
+    if (editResetPasswordOpen && newPassword.trim().length < 6) {
+      toast.current?.show({
+        severity: "error",
+        summary: "Lỗi",
+        detail: "Mật khẩu mới phải có ít nhất 6 ký tự (không tính khoảng trắng)",
+      });
+      return;
+    }
+
     setUpdatingUser(true);
 
     const updatedUserObj: UserItem = {
@@ -526,19 +543,15 @@ export default function UsersManagementPage() {
       discordUserId: editDiscordUserId.trim() || null,
     };
 
-    // Optimistic update tức thì trên UI
-    setUsers((prev) => prev.map((u) => (u.id === editingUser.id ? updatedUserObj : u)));
-    setEditUserOpen(false);
-    toast.current?.show({ severity: "success", summary: "Thành công", detail: "Cập nhật tài khoản thành công" });
 
     try {
+      // PATCH chỉ cập nhật thông tin — KHÔNG gửi mật khẩu
       const res = await fetch(`/api/users/${editingUser.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: editName.trim(),
           email: editEmail.trim(),
-          password: editPassword.trim() || undefined,
           title: editTitle.trim() || undefined,
           role: editRole,
           teamId: editTeamId,
@@ -548,11 +561,42 @@ export default function UsersManagementPage() {
         }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         toast.current?.show({ severity: "error", summary: "Lỗi", detail: data.error ?? "Không cập nhật được tài khoản" });
         loadAllData();
+        return;
       }
+
+      // Server đã xác nhận -> cập nhật danh sách trên UI
+      setUsers((prev) => prev.map((u) => (u.id === editingUser.id ? updatedUserObj : u)));
+
+      if (newPassword) {
+        const resetRes = await fetch(`/api/users/${editingUser.id}/reset-password`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password: newPassword }),
+        });
+        const resetData = await resetRes.json().catch(() => ({}));
+        if (!resetRes.ok) {
+          // Thông tin đã lưu nhưng mật khẩu chưa đổi -> giữ dialog mở để admin thử lại
+          toast.current?.show({
+            severity: "error",
+            summary: "Lỗi",
+            detail: `Đã lưu thông tin nhưng chưa đặt lại được mật khẩu: ${resetData.error ?? "lỗi không xác định"}`,
+          });
+          return;
+        }
+      }
+
+      setEditUserOpen(false);
+      setEditResetPasswordOpen(false);
+      setEditPassword("");
+      toast.current?.show({
+        severity: "success",
+        summary: "Thành công",
+        detail: newPassword ? "Cập nhật tài khoản và đặt lại mật khẩu thành công" : "Cập nhật tài khoản thành công",
+      });
     } catch {
       toast.current?.show({ severity: "error", summary: "Lỗi", detail: "Lỗi kết nối máy chủ" });
       loadAllData();
@@ -1838,6 +1882,8 @@ export default function UsersManagementPage() {
           setCreateUserOpen(false);
           setEditUserOpen(false);
           setEditingUser(null);
+          setEditResetPasswordOpen(false);
+          setEditPassword("");
         }}
         className="w-full max-w-md border border-line bg-surface rounded-2xl shadow-2xl"
       >
@@ -1856,6 +1902,7 @@ export default function UsersManagementPage() {
             <Label className="text-xs font-semibold">Email công ty *</Label>
             <Input
               type="email"
+              autoComplete="off"
               value={editingUser ? editEmail : createEmail}
               onChange={(e) => (editingUser ? setEditEmail(e.target.value) : setCreateEmail(e.target.value))}
               className="text-xs h-9 bg-surface-2 font-mono"
@@ -1863,23 +1910,71 @@ export default function UsersManagementPage() {
             />
           </div>
 
-          <div className="space-y-1">
-            <div className="flex items-center justify-between">
-              <Label className="text-xs font-semibold">
-                {editingUser ? "Mật khẩu mới (Tùy chọn)" : "Mật khẩu khởi tạo *"}
-              </Label>
-              {editingUser && <span className="text-[10px] text-muted">Để trống nếu giữ nguyên</span>}
+          {editingUser ? (
+            // Khi sửa: mặc định KHÔNG render ô mật khẩu (tránh trình duyệt tự điền làm đổi mật khẩu).
+            // Admin bấm "Đặt lại mật khẩu" mới hiện ô nhập.
+            editResetPasswordOpen ? (
+              <div className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <Label className="text-xs font-semibold">Mật khẩu mới *</Label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditResetPasswordOpen(false);
+                      setEditPassword("");
+                    }}
+                    className="text-[10px] font-semibold text-muted hover:text-foreground transition-colors cursor-pointer"
+                  >
+                    Hủy
+                  </button>
+                </div>
+                <Input
+                  type="password"
+                  autoComplete="new-password"
+                  placeholder="Tối thiểu 6 ký tự..."
+                  value={editPassword}
+                  onChange={(e) => setEditPassword(e.target.value)}
+                  className="text-xs h-9 bg-surface-2 font-mono"
+                  required
+                  minLength={6}
+                  autoFocus
+                />
+                <p className="text-[10px] text-muted">
+                  Người dùng sẽ bị đăng xuất khỏi mọi thiết bị và phải đổi mật khẩu ở lần đăng nhập kế tiếp.
+                </p>
+              </div>
+            ) : (
+              <div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setEditPassword("");
+                    setEditResetPasswordOpen(true);
+                  }}
+                  className="h-7 text-[11px] border-line hover:bg-surface-2"
+                >
+                  <Key className="h-3 w-3 mr-1" />
+                  Đặt lại mật khẩu
+                </Button>
+              </div>
+            )
+          ) : (
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">Mật khẩu khởi tạo *</Label>
+              <Input
+                type="password"
+                autoComplete="new-password"
+                placeholder="Tối thiểu 6 ký tự..."
+                value={createPassword}
+                onChange={(e) => setCreatePassword(e.target.value)}
+                className="text-xs h-9 bg-surface-2 font-mono"
+                required
+                minLength={6}
+              />
             </div>
-            <Input
-              type="password"
-              placeholder={editingUser ? "••••••••" : "Tối thiểu 6 ký tự..."}
-              value={editingUser ? editPassword : createPassword}
-              onChange={(e) => (editingUser ? setEditPassword(e.target.value) : setCreatePassword(e.target.value))}
-              className="text-xs h-9 bg-surface-2 font-mono"
-              required={!editingUser}
-              minLength={6}
-            />
-          </div>
+          )}
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
@@ -1991,6 +2086,8 @@ export default function UsersManagementPage() {
                 setCreateUserOpen(false);
                 setEditUserOpen(false);
                 setEditingUser(null);
+                setEditResetPasswordOpen(false);
+                setEditPassword("");
               }}
             >
               Hủy
