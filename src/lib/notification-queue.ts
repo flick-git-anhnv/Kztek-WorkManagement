@@ -1,17 +1,47 @@
-﻿import { prisma } from "@/lib/prisma";
+import { prisma } from "@/lib/prisma";
+import { descriptionToPlainText } from "@/lib/task-description";
 import { publish } from "@/lib/bus";
+import { statusMeta } from "@/lib/constants";
 import { getAppBaseUrl, getSystemConfig } from "@/lib/system-config";
 import {
   sendTaskAssignedEmail,
   sendStatusChangedEmail,
   sendTaskCommentEmail,
   sendTaskMentionEmail,
+  sendTasksAssignedBulkEmail,
+  sendTasksStatusBulkEmail,
 } from "@/lib/mail";
 import { notifyUserViaMesstie } from "@/lib/messtie/notify";
 import { notifyUserViaDiscordDM, broadcastDiscordWebhook } from "@/lib/discord/notify";
 import { getUserNotificationPreference, isChannelEnabledForEvent } from "@/lib/notification-preferences";
 
+type CustomNotificationType =
+  | "ASSIGNED"
+  | "STATUS_CHANGED"
+  | "COMMENTED"
+  | "MENTIONED"
+  | "DUE_SOON"
+  | "TICKET_CREATED"
+  | "TICKET_UPDATED"
+  | "TASK_ASSIGNED_BULK"
+  | "IMPORT_RESULT";
+
 export type NotificationJob =
+  | {
+      // Thông báo gộp: 1 người được giao nhiều việc trong 1 thao tác (Import / Sửa hàng loạt)
+      type: "TASKS_ASSIGNED_BULK";
+      taskIds: string[];
+      assigneeId: string;
+      actorId: string;
+      source: "import" | "bulk";
+    }
+  | {
+      // Thông báo gộp: đổi trạng thái nhiều việc trong 1 thao tác
+      type: "TASKS_STATUS_BULK";
+      taskIds: string[];
+      newStatus: string;
+      actorId: string;
+    }
   | {
       type: "TASK_ASSIGNED";
       taskId: string;
@@ -47,12 +77,53 @@ export type NotificationJob =
       type: "CUSTOM_NOTIFICATION";
       userId: string;
       actorId?: string | null;
-      notificationType: "ASSIGNED" | "STATUS_CHANGED" | "COMMENTED" | "MENTIONED" | "DUE_SOON" | "TICKET_CREATED" | "TICKET_UPDATED";
+      notificationType: CustomNotificationType;
       title: string;
       message: string;
       link?: string | null;
       projectId?: string;
+      allowSelf?: boolean;
     };
+
+type BulkTask = {
+  id: string;
+  number: number;
+  title: string;
+  dueDate: Date | null;
+  project: { id: string; key: string; name: string };
+};
+
+const bulkTaskSelect = {
+  id: true,
+  number: true,
+  title: true,
+  dueDate: true,
+  project: { select: { id: true, key: true, name: true } },
+} as const;
+
+/** Nội dung thông báo gộp: tối đa 5 dòng việc + tên dự án (1 thao tác có thể gồm nhiều dự án) */
+function summarizeBulkTasks(tasks: BulkTask[]) {
+  // Hạn chót lưu 00:00 UTC -> lấy ngày/tháng theo UTC
+  const fmtDue = (d: Date) => `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+  const shortTitle = (t: string) => (t.length > 60 ? `${t.slice(0, 59)}…` : t);
+  const lines = tasks.slice(0, 5).map(
+    (t) => `${t.project.key}-${t.number} ${shortTitle(t.title)}${t.dueDate ? ` · hạn ${fmtDue(t.dueDate)}` : ""}`
+  );
+  if (tasks.length > 5) lines.push(`… và ${tasks.length - 5} công việc khác`);
+
+  const projects = Array.from(new Map(tasks.map((t) => [t.project.id, t.project])).values());
+  return {
+    message: lines.join("\n"),
+    projectKey: projects.map((p) => p.key).join(", "),
+    projectName: projects.length === 1 ? projects[0].name : `${projects.length} dự án`,
+    projectsParam: projects.map((p) => p.id).join(","),
+    emailTasks: tasks.map((t) => ({
+      code: `${t.project.key}-${t.number}`,
+      title: t.title,
+      dueDate: t.dueDate ? t.dueDate.toISOString() : null,
+    })),
+  };
+}
 
 /**
  * Hàng đợi Bất đồng bộ Đa tác vụ (Async Background Notification Queue)
@@ -136,6 +207,12 @@ class NotificationQueue {
     switch (job.type) {
       case "TASK_ASSIGNED":
         await this.handleTaskAssigned(job);
+        break;
+      case "TASKS_ASSIGNED_BULK":
+        await this.handleTasksAssignedBulk(job);
+        break;
+      case "TASKS_STATUS_BULK":
+        await this.handleTasksStatusBulk(job);
         break;
       case "TASK_STATUS_CHANGED":
         await this.handleTaskStatusChanged(job);
@@ -232,7 +309,7 @@ class NotificationQueue {
         await sendTaskAssignedEmail({
           taskNumber: task.number,
           taskTitle: task.title,
-          taskDescription: task.description,
+          taskDescription: descriptionToPlainText(task.description),
           taskType: task.type,
           priority: task.priority,
           dueDate: task.dueDate ? task.dueDate.toISOString() : null,
@@ -277,7 +354,7 @@ class NotificationQueue {
       await broadcastDiscordWebhook({
         type: "ASSIGNED",
         title: notifyTitle,
-        message: task.description ? task.description.slice(0, 300) : `Task **${taskCode}**: ${task.title}`,
+        message: task.description ? descriptionToPlainText(task.description).slice(0, 300) : `Task **${taskCode}**: ${task.title}`,
         url: directTaskUrl,
         fields: [
           { name: "Dự án", value: `${project.name} (${project.key})`, inline: true },
@@ -290,6 +367,179 @@ class NotificationQueue {
       });
     } catch (err) {
       console.error("[NotificationQueue] Lỗi trong handleTaskAssigned:", err);
+    }
+  }
+
+  private async handleTasksAssignedBulk(job: {
+    taskIds: string[];
+    assigneeId: string;
+    actorId: string;
+    source: "import" | "bulk";
+  }): Promise<void> {
+    try {
+      const [tasks, assignee, actor] = await Promise.all([
+        prisma.task.findMany({
+          where: { id: { in: job.taskIds } },
+          select: bulkTaskSelect,
+          orderBy: [{ projectId: "asc" }, { number: "asc" }],
+        }),
+        prisma.user.findUnique({
+          where: { id: job.assigneeId },
+          select: { id: true, name: true, email: true, phone: true, messtieThreadId: true, discordUserId: true },
+        }),
+        prisma.user.findUnique({ where: { id: job.actorId }, select: { id: true, name: true } }),
+      ]);
+
+      if (tasks.length === 0 || !assignee || !actor) return;
+
+      const n = tasks.length;
+      const { message: notifyMessage, projectKey, projectName, projectsParam, emailTasks } = summarizeBulkTasks(tasks);
+      const notifyTitle = `${actor.name} đã giao cho bạn ${n} công việc${job.source === "import" ? " mới" : ""} — ${projectKey} · ${projectName}`;
+      const link = `/board?projects=${projectsParam}&view=list&assignee=me`;
+      const directUrl = `${getAppBaseUrl()}${link}`;
+
+      const systemCfg = getSystemConfig();
+      const pref = await getUserNotificationPreference(assignee.id);
+
+      if (isChannelEnabledForEvent(pref, "inApp", "ASSIGNED")) {
+        await prisma.notification.create({
+          data: {
+            userId: assignee.id,
+            actorId: actor.id,
+            type: "TASK_ASSIGNED_BULK",
+            title: notifyTitle,
+            message: notifyMessage,
+            link,
+          },
+        });
+      }
+
+      if (systemCfg.notifications.notifyOnAssign && isChannelEnabledForEvent(pref, "email", "ASSIGNED")) {
+        await sendTasksAssignedBulkEmail({
+          projectName,
+          projectKey,
+          assignorName: actor.name,
+          assigneeName: assignee.name,
+          assigneeEmail: assignee.email,
+          isNew: job.source === "import",
+          tasks: emailTasks,
+          listUrl: directUrl,
+        }).catch((err) => {
+          console.error("[NotificationQueue] Lỗi khi gửi email giao việc gộp:", err);
+        });
+      }
+
+      // Zalo / Discord: text thuần, cùng nội dung
+      if (isChannelEnabledForEvent(pref, "zalo", "ASSIGNED")) {
+        await notifyUserViaMesstie(assignee, {
+          type: "ASSIGNED",
+          title: notifyTitle,
+          message: notifyMessage,
+          link: directUrl,
+        });
+      }
+
+      if (isChannelEnabledForEvent(pref, "discord", "ASSIGNED")) {
+        await notifyUserViaDiscordDM(assignee, {
+          type: "ASSIGNED",
+          title: notifyTitle,
+          message: notifyMessage,
+        });
+      }
+
+      // Kênh Discord chung: 1 tin cho cả lô (không đăng từng task để tránh tràn kênh)
+      await broadcastDiscordWebhook({
+        type: "ASSIGNED",
+        title: `Giao ${n} công việc${job.source === "import" ? " (import)" : ""}`,
+        message: notifyMessage,
+        url: directUrl,
+        fields: [
+          { name: "Dự án", value: `${projectName} (${projectKey})`, inline: true },
+          { name: "Người giao", value: actor.name, inline: true },
+          { name: "Người thực hiện", value: assignee.name, inline: true },
+        ],
+      });
+    } catch (err) {
+      console.error("[NotificationQueue] Lỗi trong handleTasksAssignedBulk:", err);
+    }
+  }
+
+  private async handleTasksStatusBulk(job: { taskIds: string[]; newStatus: string; actorId: string }): Promise<void> {
+    try {
+      const recipientSelect = { id: true, name: true, email: true, phone: true, messtieThreadId: true, discordUserId: true } as const;
+      const [tasks, actor] = await Promise.all([
+        prisma.task.findMany({
+          where: { id: { in: job.taskIds } },
+          select: { ...bulkTaskSelect, assignee: { select: recipientSelect }, creator: { select: recipientSelect } },
+          orderBy: [{ projectId: "asc" }, { number: "asc" }],
+        }),
+        prisma.user.findUnique({ where: { id: job.actorId }, select: { id: true, name: true } }),
+      ]);
+      if (tasks.length === 0 || !actor) return;
+
+      const statusLabel = statusMeta(job.newStatus).label;
+      const systemCfg = getSystemConfig();
+
+      // Người thực hiện + người tạo của từng việc, trừ người thao tác — mỗi người chỉ thấy việc liên quan tới mình
+      const byRecipient = new Map<string, { user: (typeof tasks)[number]["creator"]; tasks: typeof tasks }>();
+      for (const task of tasks) {
+        const related = new Map([task.assignee, task.creator].flatMap((u) => (u && u.id !== actor.id ? [[u.id, u] as const] : [])));
+        for (const user of related.values()) {
+          const entry = byRecipient.get(user.id) ?? { user, tasks: [] };
+          entry.tasks.push(task);
+          byRecipient.set(user.id, entry);
+        }
+      }
+
+      for (const { user, tasks: userTasks } of byRecipient.values()) {
+        const pref = await getUserNotificationPreference(user.id);
+        const { message, projectKey, projectsParam, emailTasks } = summarizeBulkTasks(userTasks);
+        const title = `${actor.name} đã chuyển ${userTasks.length} công việc sang «${statusLabel}»`;
+        const link = `/board?projects=${projectsParam}&view=list`;
+        const directUrl = `${getAppBaseUrl()}${link}`;
+
+        if (isChannelEnabledForEvent(pref, "inApp", "STATUS_CHANGED")) {
+          await prisma.notification.create({
+            data: { userId: user.id, actorId: actor.id, type: "TASK_STATUS_BULK", title, message, link },
+          });
+        }
+
+        if (systemCfg.notifications.notifyOnStatusChange && isChannelEnabledForEvent(pref, "email", "STATUS_CHANGED")) {
+          await sendTasksStatusBulkEmail({
+            title,
+            projectKey,
+            recipientName: user.name,
+            recipientEmail: user.email,
+            tasks: emailTasks,
+            listUrl: directUrl,
+          }).catch((err) => {
+            console.error("[NotificationQueue] Lỗi khi gửi email đổi trạng thái gộp:", err);
+          });
+        }
+
+        if (isChannelEnabledForEvent(pref, "zalo", "STATUS_CHANGED")) {
+          await notifyUserViaMesstie(user, { type: "STATUS_CHANGED", title, message, link: directUrl });
+        }
+
+        if (isChannelEnabledForEvent(pref, "discord", "STATUS_CHANGED")) {
+          await notifyUserViaDiscordDM(user, { type: "STATUS_CHANGED", title, message });
+        }
+      }
+
+      // Kênh Discord chung: 1 tin cho cả lô
+      const all = summarizeBulkTasks(tasks);
+      await broadcastDiscordWebhook({
+        type: "STATUS_CHANGED",
+        title: `Chuyển ${tasks.length} công việc sang «${statusLabel}»`,
+        message: all.message,
+        url: `${getAppBaseUrl()}/board?projects=${all.projectsParam}&view=list`,
+        fields: [
+          { name: "Dự án", value: `${all.projectName} (${all.projectKey})`, inline: true },
+          { name: "Người thực hiện", value: actor.name, inline: true },
+        ],
+      });
+    } catch (err) {
+      console.error("[NotificationQueue] Lỗi trong handleTasksStatusBulk:", err);
     }
   }
 
@@ -633,14 +883,15 @@ class NotificationQueue {
   private async handleCustomNotification(job: {
     userId: string;
     actorId?: string | null;
-    notificationType: "ASSIGNED" | "STATUS_CHANGED" | "COMMENTED" | "MENTIONED" | "DUE_SOON" | "TICKET_CREATED" | "TICKET_UPDATED";
+    notificationType: CustomNotificationType;
     title: string;
     message: string;
     link?: string | null;
     projectId?: string;
+    allowSelf?: boolean;
   }): Promise<void> {
     try {
-      if (job.actorId && job.userId === job.actorId) return;
+      if (!job.allowSelf && job.actorId && job.userId === job.actorId) return;
 
       await prisma.notification.create({
         data: {

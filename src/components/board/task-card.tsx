@@ -1,5 +1,6 @@
 import { memo } from "react";
 import { Calendar, MessageSquare, CheckSquare, AlertTriangle, Plus, Check, Phone } from "lucide-react";
+import { descriptionToPlainText } from "@/lib/task-description";
 import { format } from "date-fns";
 import type { TaskDto, MemberDto, TaskProjectTag } from "@/lib/types";
 import { priorityMeta, typeMeta } from "@/lib/constants";
@@ -10,6 +11,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
 } from "@/components/ui/dropdown-menu";
+import { isTaskOverdue } from "./list-view/list-model";
 import { PriorityIcon } from "./priority-icon";
 import { TypeIcon } from "./type-icon";
 import { AssigneeQuickSelect } from "./assignee-quick-select";
@@ -34,9 +36,10 @@ function TaskCardComponent({
   const subtasks = task.subtasks ?? [];
   const labels = task.labels ?? [];
   const doneSubtasks = subtasks.filter((s) => s.done).length;
-  const isOverdue = task.dueDate && task.status !== "DONE" && new Date(task.dueDate) < new Date();
+  const isOverdue = isTaskOverdue(task);
   const subtaskProgress = subtasks.length > 0 ? (doneSubtasks / subtasks.length) * 100 : 0;
   const isTicket = isTicketTask(task);
+  const description = descriptionToPlainText(task.description);
 
   // The avatar/assignee slot doubles as a quick-assign trigger when members + onAssign are wired in.
   const assigneeSlot = task.assignee ? (
@@ -112,8 +115,8 @@ function TaskCardComponent({
       <h3
         className="mb-1.5 text-[12.5px] sm:text-[13px] font-semibold text-foreground leading-snug group-hover:text-accent transition-colors line-clamp-2"
         title={
-          task.description
-            ? `${task.title}\n\n📄 Mô tả: ${task.description.length > 250 ? task.description.slice(0, 250) + "..." : task.description}`
+          description
+            ? `${task.title}\n\n📄 Mô tả: ${description.length > 250 ? description.slice(0, 250) + "..." : description}`
             : task.title
         }
       >
@@ -135,7 +138,7 @@ function TaskCardComponent({
                 key={label.id}
                 className={`rounded-md px-1.5 py-0.5 text-[10px] tracking-tight border font-medium ${
                   isBug
-                    ? "bg-rose-500/10 text-rose-500 border-rose-500/25 font-semibold"
+                    ? "bg-accent-subtle text-accent border-kz-orange/40 font-semibold"
                     : "bg-surface-2 text-muted border-line/80 hover:bg-surface-3"
                 }`}
               >

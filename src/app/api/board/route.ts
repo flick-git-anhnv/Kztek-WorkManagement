@@ -2,6 +2,17 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 import { parseBoardProjectsParam, resolveBoardProjects } from "@/lib/board-access";
+import { getProjectPermissionsMap } from "@/lib/permissions-server";
+
+// Các quyền Board cần biết theo từng dự án (gửi kèm projects[].permissions)
+const BOARD_PERMISSION_KEYS = [
+  "tasks.create",
+  "tasks.edit",
+  "tasks.move_status",
+  "tasks.assign",
+  "tasks.delete",
+  "sprints.create",
+];
 
 const taskInclude = {
   assignee: { select: { id: true, name: true, avatarColor: true } },
@@ -29,7 +40,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ projects: [], tasks: [], sprints: [], labels: [], members: [] });
     }
 
-    return NextResponse.json(await loadBoardData(projectIds, roleByProject));
+    return NextResponse.json(await loadBoardData(user, projectIds, roleByProject));
   } catch (err: unknown) {
     if (err instanceof Response && err.status === 401) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -39,8 +50,12 @@ export async function GET(req: NextRequest) {
   }
 }
 
-async function loadBoardData(projectIds: string[], roleByProject: Map<string, string>) {
-  const [projects, tasks, sprints, labels, members] = await Promise.all([
+async function loadBoardData(
+  user: { id: string; role: string },
+  projectIds: string[],
+  roleByProject: Map<string, string>
+) {
+  const [projects, tasks, sprints, labels, members, tickets] = await Promise.all([
     prisma.project.findMany({
       where: { id: { in: projectIds } },
       orderBy: { createdAt: "asc" },
@@ -62,18 +77,36 @@ async function loadBoardData(projectIds: string[], roleByProject: Map<string, st
             email: true,
             avatarColor: true,
             title: true,
+            isActive: true,
             team: { select: { id: true, name: true, code: true, color: true } },
           },
         },
       },
     }),
+    // Task liên kết Ticket khách hàng (Danh sách báo trước task không xóa được)
+    prisma.customerTicket.findMany({
+      where: { convertedTask: { projectId: { in: projectIds } } },
+      select: { convertedTaskId: true },
+    }),
   ]);
 
+  // Quyền thao tác theo từng dự án (Import, sửa hàng loạt…) — UI chỉ ẩn/hiện, server vẫn kiểm tra lại
+  const permissionsByProject = await getProjectPermissionsMap(
+    user,
+    projects.map((p) => ({ id: p.id, ownerId: p.ownerId, role: roleByProject.get(p.id) ?? null })),
+    BOARD_PERMISSION_KEYS
+  );
+
   return {
-    projects: projects.map((p) => ({ ...p, currentRole: roleByProject.get(p.id) ?? "MEMBER" })),
+    projects: projects.map((p) => ({
+      ...p,
+      currentRole: roleByProject.get(p.id) ?? "MEMBER",
+      permissions: permissionsByProject.get(p.id) ?? [],
+    })),
     tasks,
     sprints,
     labels,
     members,
+    ticketTaskIds: tickets.map((t) => t.convertedTaskId),
   };
 }

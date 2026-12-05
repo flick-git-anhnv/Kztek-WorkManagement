@@ -107,6 +107,7 @@ export default async function BoardPage({
       >
         <BoardView
           userId={user.id}
+          userName={user.name}
           projects={projects}
           memberProjectIds={memberProjectIds}
           defaultProjectId={contextProject.id}

@@ -34,6 +34,18 @@ const config: Config = {
           purple: "#8B5CF6",
           emerald: "#10B981",
         },
+        // Bảng màu thương hiệu KZTEK (Import / Danh sách / sửa hàng loạt)
+        kz: {
+          orange: "#F05922", // dùng khi cần độ mờ (accent là var() nên border-accent/60 không sinh CSS)
+          navy: "#251C53",
+          "navy-2": "#4A3F8C",
+          lavender: "#B8B3D6",
+          peach: "#FFAA80",
+          gray: "#CBCBCB",
+          // Đổi theo theme qua CSS variable (không dùng được modifier độ mờ /10)
+          ink: "var(--kz-ink)",
+          warn: "var(--kz-warn-ink)",
+        },
       },
       fontFamily: {
         sans: ["var(--font-geist-sans)", "system-ui", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "sans-serif"],

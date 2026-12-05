@@ -32,6 +32,7 @@ import {
   Settings2,
 } from "lucide-react";
 import { STATUSES, PRIORITIES, TASK_TYPES } from "@/lib/constants";
+import { isTaskOverdue } from "./list-view/list-model";
 import { TaskAttachmentGallery } from "./task-attachment-gallery";
 import { MentionCommentInput, RenderCommentContent } from "./mention-comment-input";
 import { RichMarkdown } from "@/components/ui/rich-markdown";
@@ -227,7 +228,7 @@ export function TaskDialog({
   const doneSubtasks = task.subtasks.filter((s) => s.done).length;
   const subtaskProgress = task.subtasks.length > 0 ? (doneSubtasks / task.subtasks.length) * 100 : 0;
   const statusInfo = STATUSES.find((s) => s.id === status);
-  const isOverdue = dueDate && status !== "DONE" && new Date(dueDate) < new Date();
+  const isOverdue = isTaskOverdue({ dueDate, status });
 
   async function handleSave() {
     if (!title.trim()) {
