@@ -54,10 +54,6 @@
             </Grid>
           </Button>
 
-          <!-- Footer Demo Note -->
-          <TextBlock Text="Hỗ trợ tài khoản: admin@kztek.net (Mật khẩu: Kztek@2026)" 
-                     FontSize="11" Foreground="{DynamicResource KzTextMuted}" TextAlignment="Center" Margin="0,8,0,0" TextWrapping="Wrap" />
-
         </StackPanel>
       </Border>
 

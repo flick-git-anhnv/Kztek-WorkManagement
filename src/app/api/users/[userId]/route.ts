@@ -1,13 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { hashPassword } from "@/lib/auth";
 import { withApiAuth } from "@/lib/api-guard";
 
 const updateUserSchema = z.object({
   name: z.string().min(1).max(100).optional(),
   email: z.string().trim().toLowerCase().email().optional(),
-  password: z.string().min(6).optional(),
   title: z.string().max(100).nullable().optional(),
   avatarColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
   role: z.string().optional(),
@@ -18,10 +16,12 @@ const updateUserSchema = z.object({
 });
 
 /**
- * Chỉ Quản trị viên (ADMIN) mới có quyền cập nhật thông tin, trạng thái và phân quyền người dùng
+ * Chỉ Quản trị viên (ADMIN) mới có quyền cập nhật thông tin, trạng thái và phân quyền người dùng.
+ * KHÔNG nhận `password` (zod tự bỏ key lạ) — đặt lại mật khẩu dùng POST ./reset-password,
+ * tránh việc trình duyệt tự điền mật khẩu vào form sửa làm đổi mật khẩu ngoài ý muốn.
  */
 export const PATCH = withApiAuth<{ params: Promise<{ userId: string }> }>(
-  async (req: NextRequest, { params }, currentUser) => {
+  async (req: NextRequest, { params }) => {
     const { userId } = await params;
 
     const target = await prisma.user.findUnique({ where: { id: userId } });
@@ -35,7 +35,7 @@ export const PATCH = withApiAuth<{ params: Promise<{ userId: string }> }>(
       return NextResponse.json({ error: "Dữ liệu cập nhật không hợp lệ" }, { status: 400 });
     }
 
-    const { name, email, password, title, avatarColor, role, isActive, teamId, phone, discordUserId } = parsed.data;
+    const { name, email, title, avatarColor, role, isActive, teamId, phone, discordUserId } = parsed.data;
 
     if (email && email !== target.email) {
       const existing = await prisma.user.findUnique({ where: { email } });
@@ -47,9 +47,6 @@ export const PATCH = withApiAuth<{ params: Promise<{ userId: string }> }>(
     const updateData: {
       name?: string;
       email?: string;
-      passwordHash?: string;
-      mustChangePassword?: boolean;
-      tokenVersion?: { increment: number };
       isActive?: boolean;
       title?: string | null;
       avatarColor?: string;
@@ -66,13 +63,6 @@ export const PATCH = withApiAuth<{ params: Promise<{ userId: string }> }>(
 
     if (name) updateData.name = name;
     if (email) updateData.email = email;
-    if (password) {
-      updateData.passwordHash = await hashPassword(password);
-      // Admin đặt lại mật khẩu cho người khác -> buộc người đó đổi lại ở lần đăng nhập kế tiếp
-      updateData.mustChangePassword = currentUser.id !== userId;
-      // Thu hồi toàn bộ session/token cũ của user này
-      updateData.tokenVersion = { increment: 1 };
-    }
     if (title !== undefined) updateData.title = title;
     if (avatarColor) updateData.avatarColor = avatarColor;
     if (role) updateData.role = role;

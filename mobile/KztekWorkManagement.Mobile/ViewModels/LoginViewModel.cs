@@ -31,8 +31,8 @@ namespace KztekWorkManagement.Mobile.ViewModels
         private readonly IApiService _apiService;
         private readonly Action _onLoginSuccess;
 
-        private string _email = "admin@kztek.net";
-        private string _password = "admin";
+        private string _email = "";
+        private string _password = "";
         private string _serverUrl = "http://localhost:3000";
 
         public string Email
